@@ -1,0 +1,117 @@
+/* node couples/test/browser.cjs [файл.html] · playwright + Chromium */
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../index.html'))).href;
+const key='socionik.couples.1';
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined});
+  const failures=[],remote=[];
+  try {
+    async function open(w) {
+      const p=await browser.newPage({viewport:{width:w,height:844},reducedMotion:'reduce'});
+      p.setDefaultTimeout(4000);
+      p.on('pageerror',err=>failures.push(err.message));
+      p.on('request',req=>{if(/^https?:/.test(req.url()))remote.push(req.url());});
+      await p.goto(url);await p.evaluate(()=>document.fonts.ready);
+      return p;
+    }
+    const p=await open(390);
+    const click=sel=>p.locator(sel).first().click();
+    const act=s=>click('[data-do="'+s+'"]');
+    const page=s=>p.waitForSelector('body[data-page="'+s+'"]');
+    const fit=async tab=>{
+      const v=await tab.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,document.body.dataset.page]);
+      assert(v[1]<=v[0]+1,'Переполнение '+v);
+    };
+    const storage=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+    await fit(p);
+    await act('menu');await click('dialog [href="#sample"]');await page('sample');
+    assert.equal(await storage(),null);
+    await act('demo-open');await page('sample-full');
+    assert.equal(await p.locator('.zones details').count(),8);
+    const scene=p.locator('.scene:visible');
+    const before=await scene.innerText();
+    await click('.switches button[data-index="2"]');
+    assert.notEqual(await scene.innerText(),before);
+    await act('next-q');assert.equal(await p.locator('.qcard:visible').getAttribute('data-q'),'1');
+    await act('prev-q');await act('prev-q');assert.equal(await p.locator('.qcard:visible').getAttribute('data-q'),'5');
+    await click('.brand');await page('home');
+    await act('start');await page('start');
+    await click('input[value="pair"]');await click('input[name=focus][value="1"]');
+    await click('.names summary');
+    await p.locator('[data-name="0"]').fill('Аня <b>тест</b>');
+    await p.locator('[data-name="1"]').fill('Саша');
+    await click('[href="#pick-me"]');await page('pick-me');
+    await click('[data-id="iee"]');await page('reveal-me');await act('partner');await page('partner');
+    await act('pick-them');await page('pick-them');
+    await click('[data-id="sli"]');await page('reveal-them');
+    await act('result');await page('result');await fit(p);
+    assert.equal(await p.locator('.lovers b').count(),0);
+    assert.match(await p.locator('.lovers').innerText(),/Аня <b>тест<\/b>/);
+    assert.equal((await storage()).stage,'pair');assert.equal((await storage()).focus,1);
+    assert.match(await p.locator('.contrast h3').first().innerText(),/непросто/);
+    assert.equal(await p.locator('.zones').count(),0);
+    assert.match(await p.locator('.paywall').innerText(),/390/);
+    await act('unlock');await page('reading');await fit(p);
+    assert.equal(await p.locator('.plan li').count(),5);
+    assert.equal(await p.locator('.zones details').count(),8);
+    assert.equal(await p.locator('.scripts>div').count(),3);
+    await p.reload();await page('reading');
+    await click('.brand');await page('home');await act('mine');await act('resume');await page('reading');
+    await p.evaluate(()=>localStorage.setItem('socionik.keep','ok'));
+    await act('clear');await act('close');assert((await storage()).me==='iee');
+    await act('clear');await act('confirm-clear');await page('home');assert.equal(await storage(),null);
+    assert.equal(await p.evaluate(()=>localStorage.getItem('socionik.keep')),'ok');
+    console.log('OK · пример, 2 готовых типа, платная часть, колода, имена, обновление, сброс');
+    await act('start');await page('start');await act('quiz-me');await page('quiz-me');
+    await act('answer');await act('previous');assert.equal((await storage()).quiz.i,0);
+    await act('answer');await p.reload();await page('quiz-me');
+    assert.equal((await storage()).quiz.i,1);
+    for(let i=1;i<20;i++)await act('answer');
+    await page('reveal-me');await act('partner');await page('partner');
+    await act('quiz-look');await page('quiz-look');
+    for(let i=0;i<8;i++)await act('neutral');
+    assert.match(await p.locator('main h1').innerText(),/неясно/);
+    await act('quiz-look');
+    for(let i=0;i<8;i++)await act('answer');
+    assert.match(await p.locator('main h1').innerText(),/неясно/);
+    await act('quiz-look');
+    for(let i=0;i<8;i++)await click('[data-value="'+(i===4?'2':'-2')+'"]');
+    for(let i=0;i<3;i++)await act('answer');
+    await page('reveal-them');await act('result');await page('result');
+    assert.match(await p.locator('.warning').innerText(),/наблюдениям/);
+    await act('unlock');await page('reading');
+    assert.equal(await p.locator('.plan li').count(),3);
+    await click('[href="#partner"]');await page('partner');await act('quiz-them');await page('quiz-them');
+    for(let i=0;i<20;i++)await click('[data-value="2"]');
+    await page('reveal-them');await act('result');await page('result');
+    assert.equal(await p.locator('.warning').count(),0);
+    assert.equal(await p.locator('.zones').count(),0);
+    console.log('OK · 20 вопросов, прогресс, 8 наблюдений, ничьи, повторный тест на устройстве');
+    const media=[320,375,390,430,768,1024,1440];
+    for(const w of media){
+      await p.setViewportSize({width:w,height:844});
+      for(const h of ['home','start','pick-me','sample','sample-full','partner']){
+        await p.goto(url+'#'+h);await page(h);await p.evaluate(()=>document.fonts.ready);
+        await fit(p);
+      }
+    }
+    await p.goto(url+'#sample-full');await page('sample-full');
+    await p.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+    await p.emulateMedia({media:'print'});
+    assert.equal(await p.locator('.qcard:visible').count(),6);
+    assert.equal(await p.locator('.scene:visible').count(),3);
+    assert.equal(await p.locator('.zones details[open]').count(),8);
+    const pdf=await p.pdf({format:'A4',path:process.env.TEST_PDF||undefined});
+    assert(pdf.length>20000);console.log('OK · 7 ширин × 6 экранов, печать, PDF',pdf.length,'байт');
+    const locked=await open(360);
+    await locked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get:()=>{throw new Error('OFF');}}));
+    await locked.reload();await locked.locator('[data-do="start"]').first().click();
+    await locked.locator('[data-do="quiz-me"]').click();await locked.locator('[data-do="answer"]').first().click();
+    assert.match(await locked.locator('.quiz .small').innerText(),/не сохраняет/);
+    assert.deepEqual(failures,[]);assert.deepEqual(remote,[]);
+    console.log('OK · без хранилища, без ошибок браузера, без сетевых обращений');
+  } finally {await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});
