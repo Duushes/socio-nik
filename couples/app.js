@@ -35,6 +35,8 @@
     plus:'<path d="M4 12h16M12 4v16"/>',
     cards:'<rect x="10" y="3" width="11" height="17" rx="2" transform="rotate(10 15 11)"/><path d="M8 5 4 6q-2 .4-1.6 2.4l2.4 12q.4 1.8 2 1.5l4-.8M16 8v6m-3-3h6"/>',
     copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4q0-2-2-2H5Q3 2 3 4v10q0 2 2 2"/>',
+    replay:'<path d="M3 11a9 9 0 1 1 2.4 7.1M3 4v7h7"/>',
+    skip:'<path d="M18 5v14M5 5l9 7-9 7Z"/>',
     save:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>'
   };
   const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${glyphs[name]}</svg>`;
@@ -72,8 +74,11 @@
       <rect x="8" y="8" width="184" height="284" rx="8"/>
       <path d="M100 8C149 8 192 88 192 150S149 292 100 292S8 212 8 150S51 8 100 8Z"/>
       <path d="M8 150 100 8 192 150 100 292Z" opacity=".8"/>
+      <path d="M15 42V16h26M159 16h26v26M15 258v26h26M159 284h26v-26" stroke-width="1.5"/>
+      <path fill="currentColor" d="M35 21Q36 34 48 35Q36 36 35 49Q34 36 22 35Q34 34 35 21M165 279Q164 266 152 265Q164 264 165 251Q166 264 178 265Q166 266 165 279"/>
       <circle cx="100" cy="150" r="85" stroke-dasharray="1 3"/>
       ${Array.from({length:18},(_,i)=>`<ellipse cx="100" cy="150" rx="28" ry="76" transform="rotate(${10*i} 100 150)" opacity=".72"/>`).join('')}
+      <circle cx="100" cy="150" r="37" stroke-dasharray="1.1 3.74" stroke-width="6"/>
       <circle cx="100" cy="150" r="26" fill="#171c32"/>
       <path fill="currentColor" d="M100 128Q100 150 117 150Q100 150 100 172Q100 150 83 150Q100 150 100 128"/>
       <circle cx="100" cy="37" r="5"/><circle cx="100" cy="263" r="5"/>
@@ -249,7 +254,11 @@
     return `<div class="between report-top">${back(demo?'home':'partner',demo?'На главную':'Изменить пару')}
       ${demo?link('start','Составить свою карту'):link('start','Настроить карту')}</div>
       <header class="report-title">
-        <div class="reading-cover">${spread(typeCard(r.first),typeCard(r.second))}</div>
+        <div class="reading-cover" data-first="${r.first.id}" data-second="${r.second.id}">
+          <canvas class="pair-sky" aria-hidden="true"></canvas>
+          ${spread(typeCard(r.first),typeCard(r.second))}
+          <button type="button" class="replay" hidden>${icon('replay')}${icon('skip')}</button>
+        </div>
         <div class="title-copy">
           ${eye((demo?'Пример карты':'Ваша карта')+' · '+(r.dating?'Знакомство':'Вы вместе'))}
           <h1>${r.title}</h1>
@@ -331,7 +340,8 @@
     return `<section class="chapters" id="full" tabindex="-1">
       <div class="index">
         ${eye('Полная карта')}
-        <nav class="tabs" aria-label="Главы разбора">
+        <nav class="tabs" aria-label="Главы разбора" style="--count:${chapters.length}">
+        <span class="lens" aria-hidden="true"></span>
         ${chapters.map(([name,id],i)=>`<button data-do="chapter" data-index="${i}" aria-controls="${id}" aria-pressed="${i===0}"><i>${roman[i]}</i> ${name}</button>`).join('')}
         </nav>
         ${action('print',icon('save')+'Печать или PDF','minor','')}
@@ -422,9 +432,13 @@
     else if(replace) {history.replaceState(null,'','#'+target);render(target);}
     else location.hash=target;
   }
+  let stopPair;
   function render(target) {
     if(el('dialog').open) el('dialog').close();
     if(target==='main'){el('main').focus();return;}
+    stopPair?.();
+    stopPair=null;
+    const previousPage=page;
     const jump=['how','faq','inside'].includes(target)?target:'';
     page=pages.includes(target)?target:'home';
     if(['partner','reveal-me','pick-them','quiz-them','quiz-look'].includes(page) && !state.me) page='start';
@@ -446,6 +460,11 @@
     document.body.dataset.topic=String(state.focus);
     el('main').innerHTML=view(who);
     tide();
+    const cover=el('main').querySelector('.reading-cover');
+    if(cover){
+      const animate=page==='sample'||page==='result'||previousPage==='reveal-them';
+      stopPair=Socio.motion.revealPair(cover,type(cover.dataset.first),type(cover.dataset.second),animate);
+    }
     const title=el('main').querySelector('h1')?.innerText.replace(/\s+/g,' ');
     document.title=page==='home'?'Двое — соционика для пар':'Двое · '+title;
     el('main').focus({preventScroll:true});
@@ -496,7 +515,9 @@
       [options[i],options[j]]=[options[j],options[i]];
     }
     const cards=options.map((id,i)=>`<button type="button" class="closed" data-do="turn" data-index="${id}" aria-label="Вытянуть карту ${i+1} из 3">
-      <span class="turntable" aria-hidden="true">${coverBack}${folio(roman[id],story(id),D.topics[id][0])}</span>
+      <span class="turntable" aria-hidden="true">
+        ${coverBack}<span class="gilt"></span>${folio(roman[id],story(id),D.topics[id][0])}
+      </span>
     </button>`).join('');
     modal('Вытяни одну карту',`<p>Два вопроса подскажут, с чего начать разговор.</p>
       <div class="deck">${cards}</div>${link('inside','Выбрать по теме '+icon('arrow'),'line-link')}`,'draw-deck');
@@ -513,7 +534,7 @@
       if(el('dialog').open && button.isConnected) showMoment(i);
     }
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)next();
-    else setTimeout(next,740);
+    else setTimeout(next,990);
   }
   let drawIndex=0;
   function showMoment(index, mine, other) {
@@ -602,6 +623,9 @@
     el('full').scrollIntoView();
     notify('Вся карта открыта бесплатно');
   }
+  for(const name of ['pointermove','pointerdown','pointerout','pointercancel']){
+    document.addEventListener(name,Socio.motion.reflect,{passive:true});
+  }
   document.addEventListener('change',e=>{
     if(e.target.id==='with-names')paintSouvenir();
     if(e.target.matches('input[type="radio"]')) {
@@ -669,7 +693,9 @@
       case 'read': el('full').focus({preventScroll:true});el('full').scrollIntoView();break;
       case 'chapter':case 'chapter-first':{
         const i=Number(d.index || 0);
-        const tabs=document.querySelectorAll('.tabs button');
+        const nav=document.querySelector('.tabs');
+        nav.style.setProperty('--tab',i);
+        const tabs=nav.querySelectorAll('button');
         tabs.forEach((tab,j)=>{
           tab.setAttribute('aria-pressed',String(i===j));
           el(tab.getAttribute('aria-controls')).hidden=i!==j;

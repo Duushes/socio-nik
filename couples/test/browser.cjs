@@ -57,6 +57,8 @@ const key='socionik.couples.1';
     }
     await act('menu');await click('dialog [href="#sample"]');await page('sample');
     assert.equal(await storage(),null);
+    await p.waitForSelector('.has-sky .pair-sky');
+    assert.equal(await p.locator('.in-flight,.replay:visible').count(),0);
     await act('souvenir');
     const canvas=p.locator('#postcard');
     await p.waitForSelector('#postcard[width="1080"][height="1440"]');
@@ -109,6 +111,7 @@ const key='socionik.couples.1';
     assert.equal(await p.locator('.zones').count(),0);
     assert.match(await p.locator('.paywall').innerText(),/390/);
     await act('unlock');await page('reading');await fit(p);
+    assert.equal(await p.locator('.in-flight').count(),0);
     await chapter(3);assert.equal(await p.locator('.plan li:visible').count(),5);
     await chapter(1);await click('.zones details:nth-child(3) summary');await fit(p);
     await chapter(2);assert.equal(await p.locator('.scripts>div:visible').count(),3);
@@ -163,7 +166,16 @@ const key='socionik.couples.1';
           if(w<750)assert(textEnd<=moonStart,'Заголовок заходит на луну '+w);
         }
         if(h==='sample-full'){
-          for(let i=0;i<5;i++){await chapter(i);await fit(p);}
+          for(let i=0;i<5;i++){
+            await chapter(i);await fit(p);
+            const glass=await p.locator('.tabs .lens').boundingBox();
+            const tab=await p.locator('.tabs button[aria-pressed=true]').boundingBox();
+            assert(Math.abs(glass.x-tab.x)<1 && Math.abs(glass.y-tab.y)<1,'Положение линзы '+w);
+            if(i===2){
+              const icon=await p.locator('.scripts .symbol').first().boundingBox();
+              assert(Math.abs(icon.width-icon.height)<1);
+            }
+          }
         }
       }
     }
@@ -176,6 +188,49 @@ const key='socionik.couples.1';
     assert.equal(await p.locator('.zones details[open]').count(),8);
     const pdf=await p.pdf({format:'A4',path:process.env.TEST_PDF||undefined});
     assert(pdf.length>20000);console.log('OK · 7 ширин × 6 экранов, печать, PDF',pdf.length,'байт');
+    const motion=await open(390);
+    await motion.emulateMedia({reducedMotion:'no-preference'});
+    await motion.click('[data-do=draw]');
+    await motion.locator('.closed').first().hover();
+    assert(await motion.locator('.closed').first().evaluate(c=>c.style.getPropertyValue('--yaw')));
+    await motion.locator('.closed').first().click();
+    await motion.waitForSelector('.chosen');
+    await motion.keyboard.press('Escape');
+    await motion.click('[data-do=draw]');
+    await motion.waitForTimeout(1050);
+    assert.equal(await motion.locator('dialog.draw-deck[open]').count(),1);
+    await motion.locator('.closed').last().click();
+    await motion.waitForSelector('dialog.drawing');
+    await motion.keyboard.press('Escape');
+    await motion.goto(url+'#sample');
+    await motion.waitForSelector('.in-flight');
+    const replay=motion.locator('.replay');
+    const sky=motion.locator('.pair-sky');
+    const picture=()=>sky.evaluate(c=>c.toDataURL());
+    const beginning=await picture();
+    await replay.click();
+    assert.equal(await motion.locator('.in-flight').count(),0);
+    const end=await picture();
+    assert(beginning!==end);
+    await replay.click();await motion.waitForSelector('.in-flight');
+    await motion.waitForSelector('.in-flight',{state:'detached',timeout:6500});
+    assert(end===await picture(),'Финал совпадает после пропуска и повтора');
+    await replay.click();
+    await motion.emulateMedia({reducedMotion:'reduce'});
+    await replay.waitFor({state:'hidden'});
+    assert(end===await picture());
+    await motion.emulateMedia({reducedMotion:'no-preference'});
+    await replay.click();
+    await motion.goto(url+'#home');
+    await motion.waitForSelector('body[data-page=home]');
+    assert.equal(await motion.locator('.pair-sky').count(),0);
+    await motion.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null;});
+    await motion.goto(url+'#sample');
+    await motion.reload();
+    await motion.waitForSelector('.reading-cover .type-card');
+    assert.equal(await motion.locator('.reading-cover .type-card:visible').count(),2);
+    assert.equal(await motion.locator('.has-sky').count(),0);
+    console.log('OK · выбор и отмена карты, линза, планеты, повтор, пропуск, смена режима движения, запасной вид');
     const locked=await open(360);
     await locked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get:()=>{throw new Error('OFF');}}));
     await locked.reload();await locked.locator('[data-do="start"]').first().click();

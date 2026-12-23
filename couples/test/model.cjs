@@ -7,7 +7,7 @@ for(const [,f] of html.matchAll(/<script src="([^"]+)"><\/script>/g)){
   if(f!=='app.js') vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 }
 const {couples:D,core:M,data}=ctx.Socio;
-const relations=new Set(),variants=new Set();
+const relations=new Set(),variants=new Set(),skies=new Set();
 let total=0;
 for(const a of D.types){
   for(const [mode,bank] of [['me',D.questions],['them',D.questions],['look',D.observe]]){
@@ -29,6 +29,12 @@ for(const a of D.types){
     }
   }
   for(const b of D.types){
+    const sky=ctx.Socio.sky.scheme(a,b);
+    assert.deepEqual(ctx.Socio.sky.scheme(a,b),sky);
+    assert.notEqual(sky.tones[0],sky.tones[1]);
+    assert(sky.tones.every(t=>/^#[0-9a-f]{6}$/.test(t)));
+    assert(Math.abs(sky.tilt)<=.31);
+    skies.add(sky.seed);
     for(const stage of ['date','pair'])for(const focus of [0,1,2]){
       const r=D.read(a.id,b.id,stage,focus);
       assert.equal(r.relation.id,M.modelA.relation(a,b).id);
@@ -54,4 +60,5 @@ assert.equal(relations.size,16);
 assert.equal(new Set(data.relations.map(x=>x.kind)).size,14);
 assert.equal(variants.size,256);
 assert.equal(total,1536);
+assert.equal(skies.size,256);
 console.log('OK · 16 типов × 3 способа расчёта · нейтральные ответы и ничьи · 14 видов отношений · 256 упорядоченных пар × 2 стадии × 3 темы =',total,'разборов');
