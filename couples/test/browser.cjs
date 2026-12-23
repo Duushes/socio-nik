@@ -27,14 +27,52 @@ const key='socionik.couples.1';
     };
     const storage=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     await fit(p);
+    await act('draw');
+    const order=await p.locator('.deck [data-do=turn]').evaluateAll(items=>items.map(x=>+x.dataset.index));
+    assert.deepEqual(order.slice().sort(),[0,1,2]);
+    await act('turn');
+    await p.waitForSelector('dialog.drawing .story-'+order[0]);
+    await act('mine-step');await act('moment-back');
+    assert.equal(await p.locator('[data-do=mine-step]').count(),2);
+    await act('new-card');
+    await p.waitForSelector('dialog.drawing .story-'+((order[0]+1)%3));
+    await act('close');
+    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.lastCopied=t;}}}));
     for(let i=0;i<3;i++){
       await click('.fan [data-index="'+i+'"]');
       assert.equal(await p.locator('dialog .story-'+i+':visible').count(),1);
+      for(let j=0;j<2;j++){
+        await p.locator('[data-do=mine-step]').nth(j).click();
+        for(let k=0;k<3;k++){
+          await p.locator('[data-do=other-step]').nth(k).click();
+          const phrase=await p.locator('.suggestion blockquote').textContent();
+          assert(phrase && !phrase.includes('undefined'));
+          await act('copy-moment');
+          assert.equal(await p.evaluate(()=>window.lastCopied),phrase);
+          await act('moment-back');
+        }
+        await act('moment-back');
+      }
       await act('close');
     }
     await act('menu');await click('dialog [href="#sample"]');await page('sample');
     assert.equal(await storage(),null);
-    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.lastCopied=t;}}}));
+    await act('souvenir');
+    const canvas=p.locator('#postcard');
+    await p.waitForSelector('#postcard[width="1080"][height="1440"]');
+    assert.equal(await p.locator('#with-names').isChecked(),false);
+    const original=await canvas.evaluate(e=>e.toDataURL());
+    await click('#with-names');await p.waitForSelector('#save-art:enabled');
+    assert(original!==await canvas.evaluate(e=>e.toDataURL()));
+    await click('#with-names');await p.waitForSelector('#save-art:enabled');
+    assert(original===await canvas.evaluate(e=>e.toDataURL()));
+    const file=p.waitForEvent('download');
+    await act('save-art');
+    const png=await file;
+    assert.equal(png.suggestedFilename(),'Dvoe.png');
+    assert.equal(await png.failure(),null);
+    await act('close');assert.equal(await storage(),null);
+    console.log('OK · колода, 18 вариантов, фразы и PNG с именами и без');
     await click('.quote .copy');
     assert.equal(await p.evaluate(()=>window.lastCopied),await p.locator('.quote blockquote').textContent());
     await act('demo-open');await page('sample-full');
@@ -87,6 +125,9 @@ const key='socionik.couples.1';
     await act('answer');await act('previous');assert.equal((await storage()).quiz.i,0);
     await act('answer');await p.reload();await page('quiz-me');
     assert.equal((await storage()).quiz.i,1);
+    const prior=await storage();
+    await click('.brand');await page('home');await act('topic');await act('mine-step');await act('other-step');
+    await act('from-moment');await page('quiz-me');assert.deepEqual(await storage(),prior);
     for(let i=1;i<20;i++)await act('answer');
     await page('reveal-me');await act('partner');await page('partner');
     await act('quiz-look');await page('quiz-look');
@@ -114,6 +155,13 @@ const key='socionik.couples.1';
       for(const h of ['home','start','pick-me','sample','sample-full','partner']){
         await p.goto(url+'#'+h);await page(h);await p.evaluate(()=>document.fonts.ready);
         await fit(p);
+        if(h==='home'){
+          const [textEnd,moonStart]=await p.evaluate(()=>[
+            document.querySelector('.headline').getBoundingClientRect().bottom,
+            document.querySelector('.vista').getBoundingClientRect().top + document.querySelector('.vista').offsetHeight*.157
+          ]);
+          if(w<750)assert(textEnd<=moonStart,'Заголовок заходит на луну '+w);
+        }
         if(h==='sample-full'){
           for(let i=0;i<5;i++){await chapter(i);await fit(p);}
         }

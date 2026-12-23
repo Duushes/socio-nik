@@ -39,7 +39,12 @@
   };
   const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${glyphs[name]}</svg>`;
   const heart = `<svg class="heart" aria-hidden="true" viewBox="0 0 40 36"><path fill="currentColor" d="M19.1 34C17.9 29.5-2 17.4 1.8 7.6 4.5.3 14.8-1 19.5 10 29.4-5.1 43.1.1 37.2 12.3 34.6 18.1 25.3 24.3 19.1 34Z"/></svg>`;
-  const brand = `<a class="brand" href="#home" aria-label="Двое, на главную">${symbol(4)}Двое</a>`;
+  const mark = `<svg class="mark" viewBox="0 0 60 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <circle cx="21" cy="24" r="18"/><circle cx="39" cy="24" r="18"/>
+    <path d="M21 6a18 18 0 0 1 0 36M39 6a18 18 0 0 0 0 36" stroke-width="2.8"/>
+    <path fill="currentColor" stroke="none" d="M30 14Q30 24 37 24Q30 24 30 34Q30 24 23 24Q30 24 30 14Z"/>
+  </svg>`;
+  const brand = `<a class="brand" href="#home" aria-label="Двое, на главную">${mark}Двое</a>`;
   const eye = s => `<p class="eyebrow">${s}</p>`;
   const action = (act,txt,cls='primary',ico='arrow') => `<button type="button" class="${cls}" data-do="${act}">${txt}${ico?icon(ico):''}</button>`;
   const link = (href,txt,cls='minor') => `<a class="${cls}" href="#${href}">${txt}</a>`;
@@ -47,34 +52,95 @@
   const identifier = s => [s.me,s.them].join('/');
   const roman = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'];
   const typeIndex = t => D.types.findIndex(x=>x.id===t.id);
-  // Два листа с рисунками, каждый фрагмент занимает одну ячейку.
   function symbol(index) {
-    return `<span aria-hidden="true" class="symbol" style="background-position:${index%4*100/3}% ${Math.floor(index/4)*100/3}%"></span>`;
+    return `<span aria-hidden="true" class="symbol" style="--x:${index%4*100/3}%;--y:${Math.floor(index/4)*100/3}%"></span>`;
   }
   function story(index) {
     return `<span aria-hidden="true" class="story story-${index}"></span>`;
   }
   function folio(number,art,caption,cls='') {
-    return `<span class="folio ${cls}"><span class="inside">
-      <span class="serial" aria-hidden="true">${number}</span>${art}
+    return `<span class="folio ${cls}">${art}<span class="inside">
+      <span class="serial" aria-hidden="true">${number}</span>
       <span class="caption">${caption}</span></span></span>`;
   }
   function typeCard(t) {
     const idx=typeIndex(t);
     return folio(roman[idx],symbol(idx),t.alias,'type-card');
   }
-  const coverBack = '<span class="reverse" aria-hidden="true"></span>';
+  const coverBack = `<span class="reverse" aria-hidden="true">
+    <svg viewBox="0 0 200 300" fill="none" stroke="currentColor" stroke-width=".75">
+      <rect x="8" y="8" width="184" height="284" rx="8"/>
+      <path d="M100 8C149 8 192 88 192 150S149 292 100 292S8 212 8 150S51 8 100 8Z"/>
+      <path d="M8 150 100 8 192 150 100 292Z" opacity=".8"/>
+      <circle cx="100" cy="150" r="85" stroke-dasharray="1 3"/>
+      ${Array.from({length:18},(_,i)=>`<ellipse cx="100" cy="150" rx="28" ry="76" transform="rotate(${10*i} 100 150)" opacity=".72"/>`).join('')}
+      <circle cx="100" cy="150" r="26" fill="#171c32"/>
+      <path fill="currentColor" d="M100 128Q100 150 117 150Q100 150 100 172Q100 150 83 150Q100 150 100 128"/>
+      <circle cx="100" cy="37" r="5"/><circle cx="100" cy="263" r="5"/>
+    </svg></span>`;
   function spread(first,second) {
     return `<div class="spread" aria-hidden="true">${first}${second}</div>`;
   }
-  const nav = `${link('how','Как это работает')}${link('sample','Пример карты')}${link('faq','Вопросы')}`;
+  const nav = `${link('inside','Карты')}${link('how','Как это работает')}${link('sample','Пример разбора')}${link('faq','Вопросы')}`;
   function frame() {
     el('top').innerHTML = `<div class="wrap bar">${brand}${page==='home'?`<nav aria-label="Основное меню">${nav}</nav>`:''}
       <div class="head-actions">${action('mine',icon('cards')+'Моя карта','outline','')}
       ${page==='home'?`<button aria-label="Открыть меню" class="mobile-menu" data-do="menu">${icon('menu')}</button>`:''}</div></div>`;
     el('bottom').innerHTML=`<div class="wrap foot">${brand}
-      <p>Тест по соционике от Socio-Nik · 18+<br>Описание типов поможет начать разговор. Предсказать будущее пары по нему нельзя.</p>
+      <p>Соционика для пар · 18+<br>Это повод для разговора. Будущее отношений по типу предсказать нельзя.</p>
       <div>${action('privacy','О данных','minor','')}${action('clear','Удалить мои данные','minor','')}</div></div>`;
+  }
+  const orbit = `<svg viewBox="0 0 600 600" class="orbit" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle cx="300" cy="300" r="286" stroke-opacity=".28" stroke-width=".8"/>
+    <g class="cycle">
+      <circle cx="300" cy="300" r="272" stroke-opacity=".6" stroke-dasharray="1 5"/>
+      <circle cx="300" cy="14" r="3" fill="currentColor"/><circle cx="300" cy="586" r="3" fill="currentColor"/>
+      <circle cx="14" cy="300" r="2" fill="currentColor"/><circle cx="586" cy="300" r="2" fill="currentColor"/>
+    </g>
+    <g transform="rotate(-33 300 300)">
+      <ellipse cx="300" cy="300" rx="389" ry="132" stroke-width=".8" opacity=".45" stroke-dasharray="540 603" stroke-dashoffset="-277"/>
+      <circle cx="-42" cy="363" r="4" fill="currentColor"/>
+      <circle cx="640" cy="235" r="3" fill="currentColor"/>
+    </g>
+  </svg>`;
+  function home() {
+    const running=state.began && state.at.startsWith('quiz-');
+    const moments=Socio.moments;
+    return `<section class="hero">
+      <div class="panorama" aria-hidden="true"><div class="vista">${orbit}<canvas id="water"></canvas></div></div>
+      <div class="wrap intro">
+        <div class="headline">${eye('Совместимость по соционике')}
+          <h1>Что между<br><em>вами?</em></h1>
+        </div>
+        <div class="invitation">
+          <p class="subtitle">Узнай, что вас сближает и&nbsp;как подобрать слова, когда оба ждут первого шага.</p>
+          <div class="hero-cta">${action(running?'mine':'start',running?'Продолжить тест':'Узнать совместимость')}
+            ${action('draw',icon('cards')+'Вытянуть карту','try-card','')}</div>
+          <div class="meta">Бесплатно <i></i> 4 минуты <i></i> Можно без партнёра</div>
+        </div>
+      </div>
+      <a class="down" href="#inside" aria-label="Выбрать карту">${icon('arrow')}</a>
+    </section>
+    <section class="wrap showcase" id="inside">
+      <header class="section-head">${eye('Можно попробовать без теста')}<h2>Что у тебя <em>на уме?</em></h2>
+      <p>Выбери знакомую ситуацию. Ответь на два вопроса и получи фразу, которую можно отправить прямо сейчас.</p></header>
+      <div class="fan">${moments.map((m,i)=>`<button data-do="topic" data-index="${i}" aria-label="${m.title}">
+        ${folio('0'+(i+1),story(i),m.title,'scene-card')}<span class="topic-desc">${D.topics[i][0]}${icon('arrow')}</span></button>`).join('')}</div>
+    </section>
+    <div class="wrap">
+      <section id="how" class="how">
+        <figure>${spread(typeCard(type(sample.me)),typeCard(type(sample.them)))}
+          <figcaption>Аня и Саша</figcaption>${link('sample','Посмотреть их карту '+icon('arrow'),'line-link')}</figure>
+        <div>${eye('Как это работает')}<h2>Одна карта<br><em>на двоих</em></h2>
+        <ol class="steps">
+          <li><h3>Твоя история</h3><p>Что ты делаешь, когда другу нужен совет? Как проводишь выходные? Ответь на 20 вопросов или выбери свой тип из списка.</p></li>
+          <li><h3>Второй человек</h3><p>Можно передать телефон, отправить приглашение или ответить по памяти. Для последнего хватит восьми наблюдений.</p></li>
+          <li><h3>То, что между вами</h3><p>Посмотри, где вы понимаете друг друга с полуслова, а где стоит договориться. Сохрани открытку на память.</p></li>
+        </ol>${action('start','Начать тест')}</div>
+      </section>
+      <section class="faq" id="faq"><div><h2>О тесте</h2>${mark}</div>
+      <div>${faqs.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
+    </div>`;
   }
   const faqs=[
     ['Если мы только переписываемся?', 'Выбери «Только знакомимся». Вспомни, как вы договариваетесь о встречах, кто чаще пишет первым. Когда данных мало, можно так и ответить. Придумывать за человека не нужно.'],
@@ -84,48 +150,6 @@
     ['Сколько стоит разбор?', `Бесплатно ты получишь карту с двумя наблюдениями и вопросом для разговора. Полный разбор в этой версии тоже открыт бесплатно. ${D.price} — пробная цена за одну пару. Подписки и списаний нет.`],
     ['Кто увидит мои ответы?', 'Они остаются в этом браузере, если он позволяет сохранять данные. Сайт никуда их не отправляет. На общем устройстве после просмотра нажми «Удалить мои данные».']
   ];
-  const ribbon = `<svg viewBox="0 0 750 130" preserveAspectRatio="none" class="thread" aria-hidden="true">
-     <path pathLength="1" d="M750 3 C735 69 571 36 512 63 C454 89 509 114 538 95 C571 73 491 54 436 68 C340 95 332 123 278 106 C229 90 199 36 227 27 C250 18 261 54 253 77 C260 49 293 28 299 46 C310 80 192 127 92 81 C27 51 3 65 -9 65"/></svg>`;
-  function home() {
-    const running=state.began && state.at.startsWith('quiz-');
-    return `<section class="wrap hero">
-      <div class="intro">
-        ${eye('Тест по соционике')}
-        <h1>Вы подходите<br><em>друг другу?</em></h1>
-        <p class="subtitle">Узнай, что вас сближает и&nbsp;почему одни и&nbsp;те&nbsp;же слова вы слышите по-разному.</p>
-        <div class="hero-cta">${action(running?'mine':'start',running?'Продолжить тест':'Узнать совместимость')}
-          <span class="aside-note">Можно без партнёра</span>
-        </div>
-        <div class="meta">Бесплатно <i></i> 20 вопросов о тебе <i></i> 4 минуты</div>
-      </div>
-      <div class="cover" role="img" aria-label="Под луной двое касаются лбами. Их мизинцы связаны красной нитью.">${ribbon}</div>
-      ${ribbon}
-    </section>
-    <section id="inside" class="showcase">
-      <div class="wrap demo">
-        <div>${eye('Пример карты')}<h2>Аня и Саша</h2>
-          <p>Аня придумывает, куда поехать. Саша уже взял плед и&nbsp;термос. Как они понимают друг друга без слов и&nbsp;что всё-таки стоит сказать вслух?</p>
-          ${link('sample','Вся история '+icon('arrow'),'line-link')}</div>
-        <div class="display-cards">
-          <div class="fan">${D.topics.map(([t],i)=>`<button data-do="topic" data-index="${i}" aria-label="${t}. Пример из карты Ани и Саши">${folio(roman[i],story(i),t)}</button>`).join('')}</div>
-          <p class="scribble">Выбери любую карту</p>
-        </div>
-      </div>
-    </section>
-    <div class="wrap">
-      <section id="how" class="how">
-        <figure>${story(3)}<figcaption>Вместе или по отдельности</figcaption></figure>
-        <div><h2>Как это работает</h2>
-        <ol class="steps">
-          <li><h3>Сначала о тебе</h3><p>Как ты проводишь выходные? Что делаешь, когда друг просит совета? За 20 вопросов мы подберём твой тип. Если знаешь его, можно сразу выбрать из списка.</p></li>
-          <li><h3>Потом о втором человеке</h3><p>Если вы рядом, передай телефон. Если нет, ответь на восемь вопросов по своим наблюдениям или отправь приглашение.</p></li>
-          <li><h3>Теперь о вас</h3><p>Увидишь, в чём вы дополняете друг друга и где легко разминуться. В конце будет вопрос, который можно задать уже сегодня.</p></li>
-        </ol>${action('start','Начать тест')}</div>
-      </section>
-      <section class="faq" id="faq"><div><h2>О тесте</h2>${symbol(7)}</div>
-      <div>${faqs.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
-    </div>`;
-  }
   function pane(body,prev='home',cls='') {
     return `<section class="pane wrap ${cls}">${prev?back(prev,prev==='home'?'На главную':'Назад'):''}${body}</section>`;
   }
@@ -136,8 +160,8 @@
     return pane(`<div class="leaf">
       <div class="plate topic-plate" aria-hidden="true">${D.topics.map(([t],i)=>folio(roman[i],story(i),t,'topic-'+i)).join('')}</div>
       <div class="form">
-        <h1>Расскажи о вас</h1>
-        <fieldset><legend>На каком вы этапе?</legend><div class="selects">
+        <h1>Про вас двоих</h1>
+        <fieldset><legend>Вы уже вместе?</legend><div class="selects">
           ${radio('stage','date','Только знакомимся')}${radio('stage','pair','Уже вместе')}</div></fieldset>
         <fieldset><legend>Что тебя волнует сейчас?</legend><div class="topics">
           ${['Почему нас тянет друг к другу?','Где мы друг друга не понимаем?','Как нам стать ближе?'].map((q,i)=>radio('focus',i,story(i)+q)).join('')}</div></fieldset>
@@ -146,7 +170,7 @@
         </details>
         <div class="actions">${state.me?action('keep','Оставить мой тип · '+type(state.me).alias):''}
           ${action('quiz-me','Пройти тест'+(state.me?' заново':''),state.me?'outline':'primary')}${link('pick-me','Я знаю свой тип')}</div>
-        <p class="small">Тест и краткая карта бесплатны. Полная карта — ${D.price}, в&nbsp;демоверсии без оплаты.</p>
+        <p class="small">Краткая карта бесплатна. Полный разбор — ${D.price}. В демоверсии оплата не нужна.</p>
       </div></div>`,'home','setup');
   }
   function pick(who) {
@@ -203,7 +227,7 @@
     const row=(doIt,sym,name,sub)=>`<button class="way" data-do="${doIt}">${symbol(sym)}<span><strong>${name}</strong><small>${sub}</small></span>${icon('arrow')}</button>`;
     return pane(`<div class="leaf"><div class="plate">${spread(typeCard(type(state.me)),coverBack)}</div><div>
       ${eye('Твой тип · '+type(state.me).alias)}
-      <h1>А кто рядом?</h1>
+      <h1>А второй человек?</h1>
       <div class="ways">${row('quiz-look',14,'Отвечу по памяти','8 вопросов о том, что ты замечаешь')}
       ${row('quiz-them',2,'Партнёр ответит сам','Передай устройство · 20 вопросов')}
       ${row('pick-them',5,'Я знаю второй тип','Выбрать из 16 типов')}</div>
@@ -218,7 +242,7 @@
     return `<button class="copy" data-copy="${copies.push(str)-1}">${icon('copy')}${label}</button>`;
   }
   function pullquote(text, heading) {
-    return `<div class="quote"><div class="stamp">${symbol(13)}</div><small>${heading}</small><blockquote>${text}</blockquote>${copyButton(text,'Скопировать')}</div>`;
+    return `<div class="quote"><div class="stamp" aria-hidden="true">${mark}</div><small>${heading}</small><blockquote>${text}</blockquote>${copyButton(text,'Скопировать')}</div>`;
   }
   function reportHeader(s,r,demo) {
     const n=names(s);
@@ -231,10 +255,11 @@
           <h1>${r.title}</h1>
           <div class="lovers">${[r.first,r.second].map((t,i)=>`<div><span>${n[i]}</span><strong>${t.alias} · ${t.code}</strong></div>`).join(heart)}</div>
           ${s.source.them==='look'?'<p class="warning">Тип партнёра определён по твоим наблюдениям. Это предположение.</p>':''}
-          <details class="basis"><summary>Как мы составили карту ${icon('plus')}</summary>
-          <p>В соционике это сочетание относят к категории «${r.relation.name}». Мы сопоставили восемь сторон двух типов по модели А и подобрали примеры общения.</p>
+          <details class="basis"><summary>Как устроен разбор ${icon('plus')}</summary>
+          <p>Отношения этих типов в соционике называют «${r.relation.name}». Мы сопоставили восемь сторон двух типов по модели А и подобрали примеры общения.</p>
           <p>Оставь то, в чём узнаёшь вас двоих. Узнать, что на самом деле чувствует человек, можно только у него самого.</p>
           </details>
+          ${action('souvenir',icon('save')+'Сохранить открытку','outline save-card','')}
         </div>
       </header>`;
   }
@@ -250,10 +275,10 @@
         <p>${r.dating?'Если хочется увидеться снова, но непонятно, как об этом сказать, начни с одной из трёх подсказок.':'Как помириться после ссоры или попросить о поддержке? Посмотри на три ситуации с обеих сторон и выбери свою фразу.'}</p>
         <ul><li>Восемь тем об отношениях, первая — «${r.lead.name}»</li>
         <li>${r.dating?'Три идеи для свидания':'Пять договорённостей на неделю'} и шесть вопросов друг другу</li>
-        <li>Карта на память в PDF</li></ul>
+        <li>Все главы в одном PDF</li></ul>
         <p class="price">${D.price} <span>за пару, один раз</span></p>
         ${action(demo?'demo-open':'unlock','Открыть полный разбор')}
-        <small>Демоверсия бесплатна. Деньги не спишутся.</small>
+        <small>Демоверсия · без оплаты и подписки</small>
       </div></section>`;
   }
   function deck(r) {
@@ -331,14 +356,38 @@
       <div class="contrast">${lines.map(([t,m,i])=>`<section>${story(i)}<div><h3>${t}</h3><p>${m}</p></div></section>`).join('')}</div>
       ${pullquote(r.opening,r.dating?'Для следующей встречи':'Вопрос на вечер')}
       ${paid?full(s,r,demo):offer(r,demo)}
-      <aside class="caution">Тебе решать, что откликается. Ни один тип не оправдывает давление, контроль или насилие. Если рядом с человеком страшно, в первую очередь позаботься о безопасности.</aside>
+      <aside class="caution">Ни один тип не оправдывает давление, контроль или насилие. Если рядом с человеком страшно, в первую очередь позаботься о безопасности.</aside>
       ${!paid?link('start',demo?'Составить свою карту':'Изменить ответы и типы'):''}
     </article>`;
   }
-  function modal(title,body) {
+  function modal(title,body,variant='') {
     const d=el('dialog');
-    d.innerHTML=`<button class="dismiss" data-do="close" aria-label="Закрыть">${icon('cross')}</button><h2 id="modal-title">${title}</h2>${body}`;
+    d.className=variant;
+    d.innerHTML=`<button class="dismiss" data-do="close" aria-label="Закрыть">${icon('cross')}</button><h2 id="modal-title" tabindex="-1">${title}</h2>${body}`;
+    d.scrollTop=0;
     if(!d.open)d.showModal();
+  }
+  async function paintSouvenir(){
+    const canvas=el('postcard');
+    const trigger=el('save-art');
+    const withNames=el('with-names')?.checked;
+    const s=page.startsWith('sample')?sample:state;
+    trigger.disabled=true;
+    try{
+      await Socio.postcard(canvas,D.read(s.me,s.them,s.stage,s.focus),s.names,withNames);
+      trigger.disabled=false;
+    } catch {
+      el('post-help').textContent='Браузер не смог нарисовать открытку. Сохрани карту через печать.';
+    }
+  }
+  function souvenir(){
+    const s=page.startsWith('sample')?sample:state;
+    const control=s.names.some(n=>n.trim())?'<label class="remember"><input id="with-names" type="checkbox">Добавить имена</label>':'';
+    modal('Ваша открытка',`<canvas id="postcard" aria-label="Иллюстрация двух типов"></canvas>
+      ${control}
+      <p class="hint" id="post-help">Цвет и положение планет зависят от ваших типов. Ответы на открытку не попадут.</p>
+      <button id="save-art" class="primary" data-do="save-art">Сохранить PNG ${icon('save')}</button>`,'souvenir');
+    paintSouvenir();
   }
   function mine() {
     const active=state.began;
@@ -356,7 +405,12 @@
     noticeTimer=setTimeout(()=>{el('notice').textContent='';},2800);
   }
   async function copy(s) {
-    try {await navigator.clipboard.writeText(s);notify('Скопировано');}
+    try {
+      await navigator.clipboard.writeText(s);
+      const button=el('dialog').querySelector('[data-do="copy-moment"]');
+      if(el('dialog').open && button) button.textContent='Фраза скопирована';
+      else notify('Скопировано');
+    }
     catch {
       modal('Скопируй текст',`<textarea aria-label="Текст" readonly>${esc(s)}</textarea>${action('close','Готово','outline','')}`);
       el('dialog').querySelector('textarea').select();
@@ -391,6 +445,7 @@
     document.body.dataset.page=page;
     document.body.dataset.topic=String(state.focus);
     el('main').innerHTML=view(who);
+    tide();
     const title=el('main').querySelector('h1')?.innerText.replace(/\s+/g,' ');
     document.title=page==='home'?'Двое — соционика для пар':'Двое · '+title;
     el('main').focus({preventScroll:true});
@@ -432,10 +487,105 @@
       render(page);
     } else go(q.mode==='me'?'start':'partner',true);
   }
-  function showExample(i) {
-    const r=D.read(sample.me,sample.them,'pair',i);
-    modal(D.topics[i][1],`${story(i)}<p class="type-tag">Из карты Ани и Саши</p>
-      <p>${[r.spark,r.friction,'«'+r.opening+'»'][i]}</p>${action('sample','К карте Ани и Саши')}`);
+  // Вопросы в примере не влияют на тест и не меняют сохранённую пару.
+  function deal() {
+    // Перемешивание определяет только сюжет, сами ответы не случайны.
+    const options=Socio.moments.map((_,i)=>i);
+    for(let i=options.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [options[i],options[j]]=[options[j],options[i]];
+    }
+    const cards=options.map((id,i)=>`<button type="button" class="closed" data-do="turn" data-index="${id}" aria-label="Вытянуть карту ${i+1} из 3">
+      <span class="turntable" aria-hidden="true">${coverBack}${folio(roman[id],story(id),D.topics[id][0])}</span>
+    </button>`).join('');
+    modal('Вытяни одну карту',`<p>Два вопроса подскажут, с чего начать разговор.</p>
+      <div class="deck">${cards}</div>${link('inside','Выбрать по теме '+icon('arrow'),'line-link')}`,'draw-deck');
+    el('modal-title').focus({preventScroll:true});
+  }
+  function turn(button){
+    const deck=button.closest('.deck');
+    if(!deck||deck.classList.contains('opening'))return;
+    const i=Number(button.dataset.index);
+    deck.classList.add('opening');
+    button.classList.add('chosen');
+    function next(){
+      // Выход через Esc, смена страницы и повторное открытие отменяют показ.
+      if(el('dialog').open && button.isConnected) showMoment(i);
+    }
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)next();
+    else setTimeout(next,740);
+  }
+  let drawIndex=0;
+  function showMoment(index, mine, other) {
+    drawIndex=index;
+    const m=Socio.moments[index];
+    const step=mine===undefined?0:other===undefined?1:2;
+    const selected=step===2?m.readings[mine][other]:null;
+    const answers=step===0?m.mine:m.other;
+    const art=story(index);
+    const head=selected?selected[0]:m.title;
+    const next=step===0?'mine-step':'other-step';
+    const prompt=step===0?m.first:m.second;
+    const backStep=`<button class="back" data-do="moment-back" data-mine="${step===2?mine:''}">${icon('back')}Назад</button>`;
+    const forward=`<button class="minor" data-do="new-card">Другая карта ${icon('arrow')}</button>`;
+    const dialog=el('dialog');
+    const choices=answers.map((answer,i)=>`<button class="answer" data-do="${next}" data-index="${i}" data-mine="${mine??''}">${answer}${icon('arrow')}</button>`).join('');
+    modal(head,`<div class="moment">
+      ${art}<div class="moment-copy">
+        ${eye(selected?'Твоя карта':D.topics[index][0]+' · '+(step+1)+' из 2')}
+        <h3>${head}</h3>
+        ${selected?`<p>${selected[1]}</p><div class="suggestion"><blockquote>${selected[2]}</blockquote>
+          <button class="copy" data-do="copy-moment" data-mine="${mine}" data-other="${other}">${icon('copy')}Скопировать фразу</button></div>
+          ${action('from-moment',state.began && state.at.startsWith('quiz-')?'Продолжить тест':'Перейти к тесту')}
+          <p class="hint">Эта подсказка опирается на два ответа. В тесте вы узнаете оба типа и получите карту пары.</p>`:
+          `<p>${step===0?m.intro:`Твой выбор — «${m.mine[mine]}».`}</p>
+          <h4>${prompt}</h4>
+          <div class="answers">${choices}</div>`}
+        <div class="between">${step>0?backStep:'<span></span>'}${forward}</div>
+      </div></div>`,'drawing');
+    dialog.scrollTop=0;
+    dialog.querySelector('h2').focus({preventScroll:true});
+  }
+  let motionStop;
+  // Блики на воде в координатах исходной сцены, без деформации фотографии.
+  function tide() {
+    motionStop?.();
+    const canvas=el('water');
+    if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    canvas.width=1672;canvas.height=941;
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const flecks=Array.from({length:105},(_,i)=>{
+      const v=Math.random();
+      return {x:1218+(Math.random()-.5)*(175+v*360),y:644+v*296,w:(1+Math.random()*12)*(.6+v),phase:i*7,rate:.45+Math.random()*.9};
+    });
+    let frameId,prev=-100;
+    const start=performance.now();
+    function paint(now){
+      frameId=0;
+      if(document.hidden||window.scrollY>canvas.offsetHeight+400)return;
+      const t=(now-start)*.001;
+      if(now-prev>42){
+        prev=now;
+        ctx.clearRect(0,618,1672,323);
+        ctx.fillStyle='#ffdda6';
+        for(const f of flecks){
+          const a=t*f.rate+f.phase;
+          const x=f.x+Math.sin(a*.91)*14;
+          if(f.y<695 && x>1090 && x<1290)continue;
+          ctx.globalAlpha=Math.max(0,Math.sin(a*1.9))**4*.62;
+          ctx.beginPath();ctx.ellipse(x,f.y+Math.cos(a)*2,f.w*(.75+.25*Math.sin(a)),.75,0,0,2*Math.PI);ctx.fill();
+        }
+      }
+      if(!reduced.matches&&t<5)frameId=requestAnimationFrame(paint);
+    }
+    function run(){
+      if(!frameId && performance.now()-start<5000) frameId=requestAnimationFrame(paint);
+    }
+    run();
+    document.addEventListener('visibilitychange',run);
+    motionStop=()=>{cancelAnimationFrame(frameId);document.removeEventListener('visibilitychange',run);motionStop=null;};
   }
   function move(delta) {
     const cards=[...document.querySelectorAll('.qcard')];
@@ -453,6 +603,7 @@
     notify('Вся карта открыта бесплатно');
   }
   document.addEventListener('change',e=>{
+    if(e.target.id==='with-names')paintSouvenir();
     if(e.target.matches('input[type="radio"]')) {
       const {name,value}=e.target;
       state[name]=name==='focus'?Number(value):value;
@@ -485,7 +636,27 @@
       case 'menu': modal('Двое',`<nav>${nav}</nav>`);break;
       case 'mine':mine();break;
       case 'resume':go(state.at);break;
-      case 'topic':showExample(+d.index);break;
+      case 'topic':showMoment(+d.index);break;
+      case 'draw':deal();break;
+      case 'turn':turn(b);break;
+      case 'new-card':showMoment((drawIndex+1)%Socio.moments.length);break;
+      case 'mine-step':showMoment(drawIndex,+d.index);break;
+      case 'other-step':showMoment(drawIndex,+d.mine,+d.index);break;
+      case 'moment-back':showMoment(drawIndex,d.mine===''?undefined:+d.mine);break;
+      case 'copy-moment':copy(Socio.moments[drawIndex].readings[+d.mine][+d.other][2]);break;
+      case 'from-moment':
+        if(state.began && state.at.startsWith('quiz-'))go(state.at);
+        else {if(!state.me)state.focus=drawIndex;go('start');}
+        break;
+      case 'souvenir':souvenir();break;
+      case 'save-art':{
+        const anchor=document.createElement('a');
+        anchor.download='Dvoe.png';
+        anchor.href=el('postcard').toDataURL('image/png');
+        anchor.click();
+        el('post-help').textContent='Если загрузка не началась, сохрани изображение через меню браузера.';
+        break;
+      }
       case 'sample':case 'start':case 'partner':case 'pick-them':go(act);break;
       case 'keep':go('partner'); break;
       case 'result':go(state.unlocked===identifier(state)?'reading':'result');break;
