@@ -27,23 +27,39 @@ const key='socionik.couples.1';
     };
     const storage=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     await fit(p);
+    for(let i=0;i<3;i++){
+      await click('.fan [data-index="'+i+'"]');
+      assert.equal(await p.locator('dialog .story-'+i+':visible').count(),1);
+      await act('close');
+    }
     await act('menu');await click('dialog [href="#sample"]');await page('sample');
     assert.equal(await storage(),null);
+    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.lastCopied=t;}}}));
+    await click('.quote .copy');
+    assert.equal(await p.evaluate(()=>window.lastCopied),await p.locator('.quote blockquote').textContent());
     await act('demo-open');await page('sample-full');
     assert.equal(await p.locator('.zones details').count(),8);
     const scene=p.locator('.scene:visible');
     const before=await scene.innerText();
     await click('.switches button[data-index="2"]');
     assert.notEqual(await scene.innerText(),before);
+    const chapter=i=>click('.tabs [data-index="'+i+'"]');
+    for(let i=1;i<5;i++){
+      await chapter(i);
+      assert.equal(await p.locator('.chapter:visible').count(),1);
+      await fit(p);
+    }
     await act('next-q');assert.equal(await p.locator('.qcard:visible').getAttribute('data-q'),'1');
     await act('prev-q');await act('prev-q');assert.equal(await p.locator('.qcard:visible').getAttribute('data-q'),'5');
     await click('.brand');await page('home');
     await act('start');await page('start');
     await click('input[value="pair"]');await click('input[name=focus][value="1"]');
+    assert.equal(await p.locator('.topic-1:visible').count(),1);
     await click('.names summary');
     await p.locator('[data-name="0"]').fill('Аня <b>тест</b>');
     await p.locator('[data-name="1"]').fill('Саша');
     await click('[href="#pick-me"]');await page('pick-me');
+    assert.equal(await p.locator('.type-grid .symbol').count(),16);
     await click('[data-id="iee"]');await page('reveal-me');await act('partner');await page('partner');
     await act('pick-them');await page('pick-them');
     await click('[data-id="sli"]');await page('reveal-them');
@@ -55,7 +71,9 @@ const key='socionik.couples.1';
     assert.equal(await p.locator('.zones').count(),0);
     assert.match(await p.locator('.paywall').innerText(),/390/);
     await act('unlock');await page('reading');await fit(p);
-    assert.equal(await p.locator('.plan li').count(),5);
+    await chapter(3);assert.equal(await p.locator('.plan li:visible').count(),5);
+    await chapter(1);await click('.zones details:nth-child(3) summary');await fit(p);
+    await chapter(2);assert.equal(await p.locator('.scripts>div:visible').count(),3);
     assert.equal(await p.locator('.zones details').count(),8);
     assert.equal(await p.locator('.scripts>div').count(),3);
     await p.reload();await page('reading');
@@ -96,6 +114,9 @@ const key='socionik.couples.1';
       for(const h of ['home','start','pick-me','sample','sample-full','partner']){
         await p.goto(url+'#'+h);await page(h);await p.evaluate(()=>document.fonts.ready);
         await fit(p);
+        if(h==='sample-full'){
+          for(let i=0;i<5;i++){await chapter(i);await fit(p);}
+        }
       }
     }
     await p.goto(url+'#sample-full');await page('sample-full');
@@ -103,6 +124,7 @@ const key='socionik.couples.1';
     await p.emulateMedia({media:'print'});
     assert.equal(await p.locator('.qcard:visible').count(),6);
     assert.equal(await p.locator('.scene:visible').count(),3);
+    assert.equal(await p.locator('.chapter:visible').count(),5);
     assert.equal(await p.locator('.zones details[open]').count(),8);
     const pdf=await p.pdf({format:'A4',path:process.env.TEST_PDF||undefined});
     assert(pdf.length>20000);console.log('OK · 7 ширин × 6 экранов, печать, PDF',pdf.length,'байт');

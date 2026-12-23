@@ -5,12 +5,12 @@ const assert = require('node:assert/strict');
 const out = path.resolve(process.argv[2] || path.join(__dirname,'../dist/dvoe.html'));
 const file = p => path.resolve(__dirname,p);
 const read = p => fs.readFileSync(file(p),'utf8');
-const css = read('styles.css').replace(/url\(([^)]+)\)/g,(_,p)=>{
+const css = read('styles.css').replace(/url\(((?:assets|fonts)\/[^)]+)\)/g,(_,p)=>{
   assert.match(p,/^(assets|fonts)\/[\w.-]+\.(woff2|webp)$/);
   const mime = p.endsWith('.webp')?'image/webp':'font/woff2';
   return `url(data:${mime};base64,${fs.readFileSync(file(p)).toString('base64')})`;
 });
-const ofl = ['onest','cormorant'].map(f=>read('fonts/OFL-'+f+'.txt')).join('\n');
+const ofl = ['onest','playfair','bad-script'].map(f=>read('fonts/OFL-'+f+'.txt')).join('\n');
 const html = read('index.html')
   .replace('<link rel="stylesheet" href="styles.css">',()=>`<style>${css}\n/* ${ofl} */</style>`)
   .replace(/<script src="([^"]+)"><\/script>/g,(_,p)=>{
