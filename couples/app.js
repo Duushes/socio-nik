@@ -46,9 +46,9 @@
     <path d="M21 6a18 18 0 0 1 0 36M39 6a18 18 0 0 0 0 36" stroke-width="2.8"/>
     <path fill="currentColor" stroke="none" d="M30 14Q30 24 37 24Q30 24 30 34Q30 24 23 24Q30 24 30 14Z"/>
   </svg>`;
-  const brand = `<a class="brand" href="#home" aria-label="Двое, на главную">${mark}Двое</a>`;
+  const brand = `<a class="brand" href="#home" aria-label="Двое, на главную">${mark}двое</a>`;
   const eye = s => `<p class="eyebrow">${s}</p>`;
-  const action = (act,txt,cls='primary',ico='arrow') => `<button type="button" class="${cls}" data-do="${act}">${txt}${ico?icon(ico):''}</button>`;
+  const action = (act,txt,cls='primary',ico='') => `<button type="button" class="${cls}" data-do="${act}">${txt}${ico?icon(ico):''}</button>`;
   const link = (href,txt,cls='minor') => `<a class="${cls}" href="#${href}">${txt}</a>`;
   const back = (href,txt='Назад') => link(href,icon('back')+txt,'back');
   const identifier = s => [s.me,s.them].join('/');
@@ -86,11 +86,12 @@
   function spread(first,second) {
     return `<div class="spread" aria-hidden="true">${first}${second}</div>`;
   }
-  const nav = `${link('inside','Карты')}${link('how','Как это работает')}${link('sample','Пример разбора')}${link('faq','Вопросы')}`;
+  const nav = `${link('how','Карта пары')}${link('inside','Ситуации')}${link('sample','Пример разбора')}${link('faq','О тесте')}`;
   function frame() {
     el('top').innerHTML = `<div class="wrap bar">${brand}${page==='home'?`<nav aria-label="Основное меню">${nav}</nav>`:''}
-      <div class="head-actions">${action('mine',icon('cards')+'Моя карта','outline','')}
-      ${page==='home'?`<button aria-label="Открыть меню" class="mobile-menu" data-do="menu">${icon('menu')}</button>`:''}</div></div>`;
+      <div class="head-actions">${action('mine','Моя карта','outline','')}
+      ${page==='home'?`<button class="quick-draw" type="button" aria-label="Вытянуть карту" title="Вытянуть карту" data-do="draw">${icon('cards')}</button>
+      <button aria-label="Открыть меню" class="mobile-menu" data-do="menu">${icon('menu')}</button>`:''}</div></div>`;
     el('bottom').innerHTML=`<div class="wrap foot">${brand}
       <p>Соционика для пар · 18+<br>Это повод для разговора. Будущее отношений по типу предсказать нельзя.</p>
       <div>${action('privacy','О данных','minor','')}${action('clear','Удалить мои данные','minor','')}</div></div>`;
@@ -110,45 +111,69 @@
   </svg>`;
   function home() {
     const running=state.began && state.at.startsWith('quiz-');
-    const moments=Socio.moments;
-    return `<section class="hero">
-      <div class="panorama" aria-hidden="true"><div class="vista">${orbit}<canvas id="water"></canvas></div></div>
-      <div class="wrap intro">
-        <div class="headline">${eye('Совместимость по соционике')}
-          <h1>Что между<br><em>вами?</em></h1>
-        </div>
-        <div class="invitation">
-          <p class="subtitle">Узнай, что вас сближает и&nbsp;как подобрать слова, когда оба ждут первого шага.</p>
-          <div class="hero-cta">${action(running?'mine':'start',running?'Продолжить тест':'Узнать совместимость')}
-            ${action('draw',icon('cards')+'Вытянуть карту','try-card','')}</div>
-          <div class="meta">Бесплатно <i></i> 4 минуты <i></i> Можно без партнёра</div>
-        </div>
+    const beginTest=()=>action(running?'mine':'start',running?'Продолжить тест':'Проверить совместимость','primary','');
+    const example=D.read(sample.me,sample.them,sample.stage,sample.focus);
+    const date=example.scenes[0];
+    return `<section class="hero" aria-labelledby="welcome">
+      <div class="intro">
+        ${eye('Совместимость по соционике')}
+        <h1 id="welcome">Почему вас тянет<br>друг к другу?</h1>
+        <p class="subtitle">Узнай, как вы проявляете любовь и в чём можете не понять друг друга.</p>
+        <div class="hero-cta">${beginTest()}</div>
       </div>
-      <a class="down" href="#inside" aria-label="Выбрать карту">${icon('arrow')}</a>
     </section>
-    <section class="wrap showcase" id="inside">
-      <header class="section-head">${eye('Можно попробовать без теста')}<h2>Что у тебя <em>на уме?</em></h2>
-      <p>Выбери знакомую ситуацию. Ответь на два вопроса и получи фразу, которую можно отправить прямо сейчас.</p></header>
-      <div class="fan">${moments.map((m,i)=>`<button data-do="topic" data-index="${i}" aria-label="${m.title}">
-        ${folio('0'+(i+1),story(i),m.title,'scene-card')}<span class="topic-desc">${D.topics[i][0]}${icon('arrow')}</span></button>`).join('')}</div>
+    <section class="how wide" id="how">
+      <header class="section-head">
+        <h2>Что расскажет<br>ваша карта</h2>
+      </header>
+      <div class="examples">
+        <a class="example" href="#sample" aria-label="Посмотреть пример карты Ани и Саши">
+          <div class="showroom" aria-hidden="true">
+            <div class="handset">
+              <div class="earpiece"></div>
+              <div class="app-name">${mark}двое</div>
+              <canvas id="sample-sky" width="640" height="510"></canvas>
+              <strong>${example.title}</strong>
+              <div class="demo-names">${symbol(typeIndex(example.first))}${sample.names[0]} ${heart} ${sample.names[1]}${symbol(typeIndex(example.second))}</div>
+            </div>
+          </div>
+          <h3>Что вас сближает</h3>
+          <p>${example.spark}</p>
+          <span class="see-more">Карта Ани и Саши</span>
+        </a>
+        <a class="example" href="#sample-full" data-example="talk" aria-label="Посмотреть пример разговора Ани и Саши">
+          <div class="showroom message" aria-hidden="true">
+            ${spread(typeCard(example.first),typeCard(example.second))}
+            <div class="message-text">${date.phrase}</div>
+          </div>
+          <h3>Как об этом сказать</h3>
+          <p>Представь, что вы давно никуда не ходили вдвоём. Как позвать на свидание, если у обоих полно дел?</p>
+          <span class="see-more">Подсказки для разговора</span>
+        </a>
+      </div>
     </section>
-    <div class="wrap">
-      <section id="how" class="how">
-        <figure>${spread(typeCard(type(sample.me)),typeCard(type(sample.them)))}
-          <figcaption>Аня и Саша</figcaption>${link('sample','Посмотреть их карту '+icon('arrow'),'line-link')}</figure>
-        <div>${eye('Как это работает')}<h2>Одна карта<br><em>на двоих</em></h2>
-        <ol class="steps">
-          <li><h3>Твоя история</h3><p>Что ты делаешь, когда другу нужен совет? Как проводишь выходные? Ответь на 20 вопросов или выбери свой тип из списка.</p></li>
-          <li><h3>Второй человек</h3><p>Можно передать телефон, отправить приглашение или ответить по памяти. Для последнего хватит восьми наблюдений.</p></li>
-          <li><h3>То, что между вами</h3><p>Посмотри, где вы понимаете друг друга с полуслова, а где стоит договориться. Сохрани открытку на память.</p></li>
-        </ol>${action('start','Начать тест')}</div>
-      </section>
-      <section class="faq" id="faq"><div><h2>О тесте</h2>${mark}</div>
-      <div>${faqs.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
-    </div>`;
+    <section class="showcase wide" id="inside">
+      <header class="section-head"><h2>Что у тебя на уме?</h2>
+        <p>Выбери вопрос или вытяни карту наугад. Два коротких ответа помогут подобрать слова.</p>
+      </header>
+      <div class="fan">${Socio.moments.map((m,i)=>`<button data-do="topic" data-index="${i}" aria-label="${m.title}">
+        ${folio(D.topics[i][0],story(i),m.title,'scene-card')}</button>`).join('')}</div>
+      ${action('draw',icon('cards')+'Вытянуть карту','outline draw-random','')}
+    </section>
+    <section id="faq" class="faq wrap"><div><h2>О тесте</h2>
+      <p>20 вопросов о тебе. Ещё восемь о партнёре, если проходишь тест без него.</p></div>
+      <div>${faqs.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div>
+    </section>
+    <section class="afterglow">
+      <div class="vista" aria-hidden="true">${orbit}<canvas id="water"></canvas></div>
+      <div><h2>А что между вами?</h2>
+      <p>Около четырёх минут. Можно пройти без партнёра.</p>
+      ${beginTest()}</div>
+    </section>`;
   }
   const faqs=[
     ['Если мы только переписываемся?', 'Выбери «Только знакомимся». Вспомни, как вы договариваетесь о встречах, кто чаще пишет первым. Когда данных мало, можно так и ответить. Придумывать за человека не нужно.'],
+    ['Как пройти тест вдвоём?', 'Сначала ответь на вопросы о себе. Потом передай телефон партнёру. Можно пройти тест и по отдельности — для расчёта хватит трёхбуквенных кодов ваших типов.'],
     ['Можно пройти тест без партнёра?', 'Да. Для второго типа есть восемь вопросов о том, что ты уже замечаешь. В карте мы отметим, что это твой взгляд. Можно вернуться позже и заменить оценку результатом самого человека.'],
     ['Я уже знаю свой тип. Нужен ли тест?', 'Можешь пропустить вопросы. На первом шаге нажми «Я знаю свой тип» и выбери его по имени или коду, например Гексли или ИЭЭ. Так же можно указать тип партнёра.'],
     ['Как устроена карта пары?', 'У каждого из 16 соционических типов есть свой рисунок. За ним стоит описание привычек. По модели А мы сопоставляем два типа и подбираем примеры из повседневной жизни. Соционика не даёт научного прогноза. Если описание не совпадает с твоим опытом, доверься опыту.'],
@@ -519,7 +544,7 @@
         ${coverBack}<span class="gilt"></span>${folio(roman[id],story(id),D.topics[id][0])}
       </span>
     </button>`).join('');
-    modal('Вытяни одну карту',`<p>Два вопроса подскажут, с чего начать разговор.</p>
+    modal('Вытяни карту',`<p>Два вопроса подскажут, с чего начать разговор.</p>
       <div class="deck">${cards}</div>${link('inside','Выбрать по теме '+icon('arrow'),'line-link')}`,'draw-deck');
     el('modal-title').focus({preventScroll:true});
   }
@@ -574,7 +599,11 @@
     const canvas=el('water');
     if(!canvas)return;
     const ctx=canvas.getContext('2d');
-    if(!ctx)return;
+    if(!ctx){
+      const pair=D.read(sample.me,sample.them,sample.stage,sample.focus);
+      el('sample-sky').outerHTML=spread(typeCard(pair.first),typeCard(pair.second));
+      return;
+    }
     canvas.width=1672;canvas.height=941;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     const flecks=Array.from({length:105},(_,i)=>{
@@ -582,10 +611,10 @@
       return {x:1218+(Math.random()-.5)*(175+v*360),y:644+v*296,w:(1+Math.random()*12)*(.6+v),phase:i*7,rate:.45+Math.random()*.9};
     });
     let frameId,prev=-100;
-    const start=performance.now();
+    let start;
     function paint(now){
       frameId=0;
-      if(document.hidden||window.scrollY>canvas.offsetHeight+400)return;
+      if(document.hidden)return;
       const t=(now-start)*.001;
       if(now-prev>42){
         prev=now;
@@ -602,11 +631,30 @@
       if(!reduced.matches&&t<5)frameId=requestAnimationFrame(paint);
     }
     function run(){
+      canvas.parentElement.classList.add('lit');
+      start??=performance.now();
       if(!frameId && performance.now()-start<5000) frameId=requestAnimationFrame(paint);
     }
-    run();
-    document.addEventListener('visibilitychange',run);
-    motionStop=()=>{cancelAnimationFrame(frameId);document.removeEventListener('visibilitychange',run);motionStop=null;};
+    const preview=el('sample-sky');
+    function illustrate(){
+      const c=preview.getContext('2d');
+      if(!c)return;
+      const scale=preview.width/1080;
+      c.setTransform(scale,0,0,scale,preview.width/2,preview.height/2);
+      Socio.sky.create(type(sample.me),type(sample.them),275).draw(c);
+    }
+    let observer;
+    if(window.IntersectionObserver){
+      observer=new IntersectionObserver(entries=>{
+        for(const entry of entries){
+          if(!entry.isIntersecting)continue;
+          observer.unobserve(entry.target);
+          if(entry.target===preview)illustrate();else run();
+        }
+      },{rootMargin:'160px'});
+      observer.observe(preview);observer.observe(canvas);
+    }else{illustrate();run();}
+    motionStop=()=>{cancelAnimationFrame(frameId);observer?.disconnect();motionStop=null;};
   }
   function move(delta) {
     const cards=[...document.querySelectorAll('.qcard')];
@@ -615,13 +663,14 @@
     document.querySelectorAll('.dots i').forEach((dot,j)=>dot.classList.toggle('active',i===j));
   }
   function openFull(demo) {
+    const preview=page==='home';
     if(!demo){state.unlocked=identifier(state);save();}
     const next=demo?'sample-full':'reading';
     history.pushState(null,'','#'+next);
     render(next);
     el('full').focus({preventScroll:true});
     el('full').scrollIntoView();
-    notify('Вся карта открыта бесплатно');
+    if(!preview)notify('Вся карта открыта бесплатно');
   }
   for(const name of ['pointermove','pointerdown','pointerout','pointercancel']){
     document.addEventListener(name,Socio.motion.reflect,{passive:true});
@@ -644,7 +693,10 @@
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');
     if(a && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-      e.preventDefault();go(a.hash.slice(1));return;
+      e.preventDefault();
+      if(a.dataset.example==='talk')openFull(true);
+      else go(a.hash.slice(1));
+      return;
     }
     if(e.target===el('dialog')) {
       const {left,right,top,bottom}=e.target.getBoundingClientRect();

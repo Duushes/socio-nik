@@ -27,6 +27,20 @@ const key='socionik.couples.1';
     };
     const storage=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     await fit(p);
+    await act('menu');await click('dialog [href="#how"]');
+    await p.waitForFunction(()=>location.hash==='#how' && document.querySelector('#how').getBoundingClientRect().top<innerHeight);
+    await p.waitForFunction(()=>document.querySelector('#sample-sky').getContext('2d').getImageData(320,255,1,1).data[3]>0);
+    const label=await p.locator('.handset strong').innerText();
+    const phrase=await p.locator('.message-text').innerText();
+    await click('.example[href="#sample"]');await page('sample');
+    assert.equal(await p.locator('.title-copy h1').innerText(),label);
+    await click('.brand');await page('home');
+    await click('[data-example=talk]');await page('sample-full');
+    assert.equal(await p.locator('.scene:visible blockquote').innerText(),phrase);
+    assert(await p.locator('#full').evaluate(e=>e.getBoundingClientRect().top<innerHeight));
+    assert.equal(await storage(),null);
+    await click('.brand');await page('home');
+    console.log('OK · пример карты и разговор с главной, данные не записаны');
     await act('draw');
     const order=await p.locator('.deck [data-do=turn]').evaluateAll(items=>items.map(x=>+x.dataset.index));
     assert.deepEqual(order.slice().sort(),[0,1,2]);
@@ -159,11 +173,17 @@ const key='socionik.couples.1';
         await p.goto(url+'#'+h);await page(h);await p.evaluate(()=>document.fonts.ready);
         await fit(p);
         if(h==='home'){
-          const [textEnd,moonStart]=await p.evaluate(()=>[
-            document.querySelector('.headline').getBoundingClientRect().bottom,
-            document.querySelector('.vista').getBoundingClientRect().top + document.querySelector('.vista').offsetHeight*.157
-          ]);
-          if(w<750)assert(textEnd<=moonStart,'Заголовок заходит на луну '+w);
+          const bounds=await p.evaluate(()=>{
+            const rect=s=>document.querySelector(s).getBoundingClientRect();
+            const top=rect('.bar'),title=rect('#welcome'),cta=rect('.hero-cta .primary'),frame=rect('.hero');
+            return {
+              photo:getComputedStyle(document.querySelector('.hero')).backgroundImage!=='none',
+              bar:top.left>=0 && top.right<=innerWidth && rect('.quick-draw').right<=top.right,
+              clear:top.bottom<title.top && title.bottom<cta.top && cta.bottom<frame.bottom,
+              single:document.querySelectorAll('.hero button').length===1
+            };
+          });
+          for(const [key,ok] of Object.entries(bounds))assert(ok,key+' · главная '+w);
         }
         if(h==='sample-full'){
           for(let i=0;i<5;i++){
@@ -230,6 +250,9 @@ const key='socionik.couples.1';
     await motion.waitForSelector('.reading-cover .type-card');
     assert.equal(await motion.locator('.reading-cover .type-card:visible').count(),2);
     assert.equal(await motion.locator('.has-sky').count(),0);
+    await motion.goto(url+'#home');
+    await motion.waitForSelector('.handset .spread');
+    assert.equal(await motion.locator('.handset .type-card').count(),2);
     console.log('OK · выбор и отмена карты, линза, планеты, повтор, пропуск, смена режима движения, запасной вид');
     const locked=await open(360);
     await locked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get:()=>{throw new Error('OFF');}}));
