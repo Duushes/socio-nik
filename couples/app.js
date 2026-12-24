@@ -8,7 +8,7 @@
   const key = 'socionik.couples.1';
   const pages = ['home','start','pick-me','pick-them','quiz-me','quiz-them','quiz-look','reveal-me','reveal-them','partner','result','sample','reading','sample-full'];
   const initial = () => ({stage:'date',focus:0,names:['',''],me:null,them:null,source:{},quiz:null,unlocked:'',at:'start',began:false});
-  const sample = {stage:'pair',focus:0,names:['Аня','Саша'],me:'ile',them:'sei',source:{me:'pick',them:'pick'}};
+  const sample = {get stage(){return state.stage;},get focus(){return state.stage==='pair'?1:0;},names:['Аня','Саша'],me:'ile',them:'sei',source:{me:'pick',them:'pick'}};
   let storage = true;
   function restore() {
     try {
@@ -109,77 +109,143 @@
       <div class="type-strip" tabindex="0" role="region" aria-label="Лента типов">${D.types.map(t=>typeTile(t)).join('')}</div>
     </section>`;
   }
+  // Меняем пример и текст под выбранную ситуацию. Портреты и фокус на переключателе остаются на месте.
+  const starts={
+    date:{
+      benefit:'Узнай, что вас сближает и как предложить ещё одну встречу.',
+      themes:['Что вас сближает','Как позвать на свидание'],
+      question:'Что написать после свидания?',
+      context:'Вчера Аня и Саша проговорили до закрытия кафе. Аня хочет встретиться снова, а в чате пока тишина.'
+    },
+    pair:{
+      benefit:'Узнай, в чём вы похожи и как вам проще помириться после ссоры.',
+      themes:['В чём вы похожи','Как помириться'],
+      question:'Как заговорить после ссоры?',
+      context:'Аня и Саша со вчерашнего вечера не разговаривают. Аня хочет помириться, но боится снова поссориться.'
+    }
+  };
+  function stagePicker(){
+    return `<fieldset class="stage-picker"><legend class="sr">На каком этапе ваши отношения?</legend>
+      ${radio('stage','date','Только знакомимся')}${radio('stage','pair','Уже вместе')}</fieldset>`;
+  }
+  function homeExample(){
+    const example=D.read(sample.me,sample.them,sample.stage,sample.focus);
+    const copy=starts[sample.stage];
+    return `<a class="card example" href="#sample" aria-label="Посмотреть пример карты Ани и Саши">
+        <div class="showroom" aria-hidden="true">${duo(example.first,example.second)}<strong>${example.title}</strong></div>
+        <h3>Вопрос для двоих</h3>
+        <p>«${example.opening}»</p>
+        <span class="see-more">Карта Ани и Саши</span>
+      </a>
+      <a class="card example" href="#sample-full" data-example="talk" aria-label="Посмотреть пример разговора Ани и Саши">
+        <div class="showroom message">
+          ${art('emotes/bubbles')}<div class="message-text">${example.scenes[0].phrase}</div>
+        </div>
+        <h3>${copy.question}</h3>
+        <p>${copy.context}</p>
+        <span class="see-more">Подсказки для разговора</span>
+      </a>`;
+  }
   function home() {
-    const running=state.began && state.at.startsWith('quiz-');
+    const running=state.quiz && state.at.startsWith('quiz-');
     const paired=state.me && state.them && !running;
+    const partial=state.me && !state.them && !running;
+    const fresh=!running && !paired && !partial;
     const title=paired?['Что вас','сближает?']:['Вы подходите','друг другу?'];
     const intro=paired?D.read(state.me,state.them,state.stage,state.focus).opening:
-      running?'Начинать заново не нужно. Продолжим с того места, где остановились?':
-      'Если вы рядом, отвечайте по очереди. Если нет, можно пройти тест самостоятельно.';
-    const beginTest=()=>action(running?'mine':paired?'result':'start',running?'Продолжить тест':paired?'Открыть разбор':'Пройти тест');
-    const example=D.read(sample.me,sample.them,sample.stage,sample.focus);
-    const date=example.scenes[0];
+      running?'Ответы на месте. Продолжим с того же вопроса?':
+      partial?'Если вы рядом, передай телефон. Если нет, ответь на восемь вопросов о привычках другого человека.':
+      starts[state.stage].benefit;
+    const button=running? action('resume','Продолжить тест'):
+      paired?action('result','Открыть разбор'):
+      partial?action('partner','Добавить второй тип'):action('start','Пройти тест');
+    const note=running?`Готово ${state.quiz.i} из ${bank(state.quiz.mode).length}`:
+      paired?(storage?'Разбор сохранён в этом браузере':'Доступен до закрытия вкладки'):
+      partial?'Если знаешь тип, выбери его из списка':'Бесплатно · Можно пройти без партнёра';
     const first=type(state.me||'ile'), second=type(state.them||'sei');
-    const themes=paired?[first.alias,second.alias]:['В чём вы похожи','Из-за чего вы спорите'];
+    const themes=paired?[first.alias,second.alias]:starts[state.stage].themes;
     const chips=themes.map((n,i)=>`<li style="--k:${i};${tone(i?second:first)}">${n}</li>`).join('');
-    return `<section class="hero laid" aria-labelledby="welcome">
+    return `<section class="hero laid${fresh?' first-visit':''}" aria-labelledby="welcome">
       <h1 class="hero-title display${paired?' has-pair':''}" id="welcome"><span class="sv">${title[0]}</span> <span class="sv">${title[1]}</span></h1>
       <div class="hero-duo">${duo(first,second,true)}<ul class="hero-traits">${chips}</ul></div>
       <div class="hero-foot">
         <div class="hero-ask">
-          <ul class="hero-traits-m">${chips}</ul>
-          <p class="hero-q">${paired?'Вопрос для двоих':'Тест по соционике'}</p>
-          <p class="hero-cap">${esc(intro)}</p>
+          ${fresh?stagePicker():`${paired?`<ul class="hero-traits-m">${chips}</ul>`:''}
+          <p class="hero-q">${paired?'Вопрос для двоих':partial?'Твой тип — '+first.alias:'Тест начат'}</p>`}
+          <p class="hero-cap" aria-live="polite">${esc(intro)}</p>
         </div>
-        <div class="hero-right"><div class="hero-actions">${beginTest()}</div>
-          <p class="hero-micro">${paired?(storage?'Разбор сохранён в этом браузере':'Доступен до закрытия вкладки'):running?'Бесплатно':'20 вопросов · Бесплатно'}</p>
+        <div class="hero-right">
+          <div class="hero-actions">${button}</div>
+          <p class="hero-micro">${note}</p>
+          ${fresh?`<div class="shortcuts">${action('compare','Знаю оба типа','minor')}${link('sample','Пример разбора')}</div>`:''}
         </div>
       </div>
     </section>
-    ${homepageTypes()}
     <section class="sec sec-white" id="how">
       <div class="wrap"><header class="sec-head"><h2 class="h2">Карта пары</h2>
-      <p class="lead">Посмотри, как устроен разбор, на примере Ани и Саши.</p></header>
-      <div class="grid2 examples">
-        <a class="card example" href="#sample" aria-label="Посмотреть пример карты Ани и Саши">
-          <div class="showroom" aria-hidden="true">${duo(example.first,example.second)}<strong>${example.title}</strong></div>
-          <h3>Что вас сближает</h3>
-          <p>${example.spark}</p>
-          <span class="see-more">Карта Ани и Саши</span>
-        </a>
-        <a class="card example" href="#sample-full" data-example="talk" aria-label="Посмотреть пример разговора Ани и Саши">
-          <div class="showroom message">
-            ${art('emotes/bubbles')}<div class="message-text">${date.phrase}</div>
-          </div>
-          <h3>Как позвать на свидание</h3>
-          <p>Аня и Саша видятся каждый день, но в последнее время только за ужином. Обоим не хватает прогулок после работы.</p>
-          <span class="see-more">Подсказки для разговора</span>
-        </a>
-      </div></div>
+      <p class="lead">Вот что получат Аня и Саша, если пройдут тест по соционике.</p></header>
+      <div class="grid2 examples">${homeExample()}</div></div>
     </section>
     <section class="sec showcase" id="inside">
-      <div class="wrap"><header class="sec-head"><h2 class="h2 h2-md"><span class="sv">Знакомая история?</span></h2>
-        <p class="lead">Выбери ситуацию и ответь на два вопроса. Получишь фразу, которую можно отправить в чат.</p>
+      <div class="wrap"><header class="sec-head"><h2 class="h2 h2-md"><span class="sv">Что написать?</span></h2>
+        <p class="lead">Выбери знакомую ситуацию и ответь на два вопроса. Получишь пример сообщения. Проходить тест для этого не нужно.</p>
       </header>
       <div class="fan">${Socio.moments.map((m,i)=>`<button data-do="topic" data-index="${i}" aria-label="${m.title}">
         ${folio(D.topics[i][0],story(i),m.title,'scene-card')}</button>`).join('')}</div>
       ${action('draw',icon('cards')+'Вытянуть карту','outline draw-random')}</div>
     </section>
+    ${homepageTypes()}
     <section id="faq" class="faq wrap"><div><h2 class="h2 h2-sm"><span class="sv">О тесте</span></h2>
-      <p>Начни с вопросов о себе. Если вы уже знаете свои типы, выберите их из списка.</p></div>
+      <p>В основе разбора — соционика. Мы сравниваем два типа и подбираем примеры из жизни. Что из этого про вас, решать вам.</p></div>
       <div>${faqs.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div>
     </section>
     <section class="sec center afterglow">
       <div class="wrap">${art('emotes/puzzle')}<h2 class="h2 h2-md"><span class="sv">Теперь про вас</span></h2>
-      <p class="lead">Можно пройти тест по очереди или ответить на восемь вопросов о том, как вы общаетесь.</p>
-      ${beginTest()}</div>
+      <p class="lead">${paired?'Вернись к вашей карте, чтобы выбрать тему для разговора.':'Можно ответить на вопросы по очереди на одном телефоне. Если вы не рядом, хватит и твоих ответов.'}</p>
+      ${button}</div>
     </section>`;
   }
+  function changeHomeStage(){
+    const copy=starts[state.stage];
+    document.querySelector('.hero-cap').textContent=copy.benefit;
+    document.querySelectorAll('.hero-traits li').forEach((item,i)=>{item.textContent=copy.themes[i];});
+    document.querySelector('#how .examples').innerHTML=homeExample();
+  }
+  // Два уже известных типа можно сопоставить за один шаг, без прохождения обоих тестов.
+  function compareTypes(){
+    const choose=(who,label)=>`<label class="known-type">
+      <span class="type-preview">${art('emotes/question','unknown')}</span>${label}
+      <span class="type-select"><select name="${who}" required>
+        <option value="">Выбрать тип</option>
+        ${D.types.map(t=>`<option value="${t.id}">${t.alias} · ${t.code}</option>`).join('')}
+      </select></span>
+    </label>`;
+    modal('Сравнить типы',`<p>Найди оба типа по названию или коду из трёх букв.</p>
+      <form id="known-types">
+        <div class="known-fields">${choose('me','Твой тип')}${choose('them','Второй тип')}</div>
+        <button type="submit" class="btn primary" disabled>Открыть разбор</button>
+        ${link('pick-me','Знаю только свой тип')}
+      </form>`,'compare');
+  }
+  function compareChange(select){
+    const t=type(select.value);
+    select.closest('label').querySelector('.type-preview').innerHTML=t?portrait(t):art('emotes/question','unknown');
+    select.form.querySelector('button').disabled=!select.form.checkValidity();
+  }
+  document.addEventListener('submit',event=>{
+    if(event.target.id!=='known-types')return;
+    event.preventDefault();
+    const data=new FormData(event.target);
+    const me=data.get('me'),them=data.get('them');
+    if(!type(me)||!type(them))return;
+    Object.assign(state,{me,them,quiz:null,unlocked:'',source:{me:'pick',them:'pick'}});
+    go('result');
+  });
   const faqs=[
     ['Если мы только переписываемся?', 'Выбери «Только знакомимся». Вспомни, как вы договариваетесь о встречах, с кого обычно начинается переписка. Когда данных мало, можно так и ответить. Придумывать за человека не нужно.'],
     ['Как пройти тест вдвоём?', 'Сначала ответь на вопросы о себе. Затем передай телефон тому, с кем проходишь тест. Можно пройти тест и по отдельности — для расчёта хватит трёхбуквенных кодов ваших типов.'],
     ['Можно пройти тест самостоятельно?', 'Да. Для второго типа есть восемь вопросов о том, что ты уже замечаешь. В карте мы отметим, что это твой взгляд. Можно вернуться позже и заменить оценку результатом самого человека.'],
-    ['Я уже знаю свой тип. Нужен ли тест?', 'Можешь пропустить вопросы. На первом шаге нажми «Я знаю свой тип» и выбери его по имени или коду, например Гексли или ИЭЭ. Так же можно выбрать второй тип.'],
+    ['А если мы уже знаем свои типы?', 'На главной нажми «Знаю оба типа» и выбери их по имени или коду, например Гексли или ИЭЭ. Если знаешь только свой тип, нажми «Пройти тест», затем «Я знаю свой тип».'],
     ['Как устроена карта пары?', 'У каждого из 16 типов есть описание привычек и свой персонаж. По модели А мы сопоставляем два типа и подбираем примеры из повседневной жизни. Соционика не даёт научного прогноза. Если описание не совпадает с твоим опытом, доверься опыту.'],
     ['Сколько стоит разбор?', `Бесплатно ты получишь карту с двумя наблюдениями и вопросом для разговора. Полный разбор в этой версии тоже открыт бесплатно. ${D.price} — пробная цена за одну пару. Подписки и списаний нет.`],
     ['Где хранятся ответы?', 'Они остаются в этом браузере, если он позволяет сохранять данные. Сайт никуда их не отправляет. На общем устройстве после просмотра нажми «Удалить мои данные».']
@@ -195,8 +261,7 @@
       <div class="plate topic-plate" aria-hidden="true">${D.topics.map(([t],i)=>folio(t,story(i),['Что вас сближает','Как вы спорите','Что для вас важно'][i],'topic-'+i)).join('')}</div>
       <div class="form">
         <h1>Про вас двоих</h1>
-        <fieldset><legend>Вы уже вместе?</legend><div class="selects">
-          ${radio('stage','date','Только знакомимся')}${radio('stage','pair','Уже вместе')}</div></fieldset>
+        ${stagePicker()}
         <fieldset><legend>С чего начнём?</legend><div class="topics">
           ${['Почему нас тянет друг к другу?','Из-за чего мы спорим?','Как нам стать ближе?'].map((q,i)=>radio('focus',i,story(i)+q)).join('')}</div></fieldset>
         <details class="names"><summary>Ваши имена <span>По желанию</span>${icon('plus')}</summary>
@@ -204,7 +269,7 @@
         </details>
         <div class="actions">${state.me?action('keep','Оставить мой тип · '+type(state.me).alias):''}
           ${action('quiz-me','Пройти тест'+(state.me?' заново':''),state.me?'outline':'primary')}${link('pick-me','Я знаю свой тип')}</div>
-        <p class="small">В демоверсии весь разбор бесплатный. Подписки нет.</p>
+        <p class="small">Сначала 20 вопросов о тебе. Потом можно передать телефон или ответить ещё на 8 вопросов по своим наблюдениям.</p>
       </div></div>`,'home','setup');
   }
   function pick(who) {
@@ -633,9 +698,15 @@
   }
   document.addEventListener('change',e=>{
     if(e.target.id==='with-names')paintSouvenir();
+    if(e.target.matches('#known-types select'))compareChange(e.target);
     if(e.target.matches('input[type="radio"]')) {
       const {name,value}=e.target;
       state[name]=name==='focus'?Number(value):value;
+      if(name==='stage' && page==='home'){
+        state.focus=sample.focus;
+        changeHomeStage();
+        if(!state.began)return;
+      }
       if(name==='focus') document.body.dataset.topic=value;
       save();
     }
@@ -674,6 +745,7 @@
         break;
       }
       case 'use-profile':select('me',d.id,'pick');break;
+      case 'compare':compareTypes();break;
       case 'mine':mine();break;
       case 'resume':go(state.at);break;
       case 'topic':showMoment(+d.index);break;
