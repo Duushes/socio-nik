@@ -112,23 +112,27 @@
   function home() {
     const running=state.began && state.at.startsWith('quiz-');
     const paired=state.me && state.them && !running;
-    const beginTest=()=>action(running?'mine':paired?'result':'start',running?'Продолжить тест':paired?'Моя карта пары':'Пройти тест');
+    const title=paired?['Что вас','сближает?']:['Вы подходите','друг другу?'];
+    const intro=paired?D.read(state.me,state.them,state.stage,state.focus).opening:
+      running?'Начинать заново не нужно. Продолжим с того места, где остановились?':
+      'Если вы рядом, отвечайте по очереди. Если нет, можно пройти тест самостоятельно.';
+    const beginTest=()=>action(running?'mine':paired?'result':'start',running?'Продолжить тест':paired?'Открыть разбор':'Пройти тест');
     const example=D.read(sample.me,sample.them,sample.stage,sample.focus);
     const date=example.scenes[0];
     const first=type(state.me||'ile'), second=type(state.them||'sei');
-    const themes=paired?[first.alias,second.alias]:['Что вас сближает','Из-за чего вы спорите'];
+    const themes=paired?[first.alias,second.alias]:['В чём вы похожи','Из-за чего вы спорите'];
     const chips=themes.map((n,i)=>`<li style="--k:${i};${tone(i?second:first)}">${n}</li>`).join('');
     return `<section class="hero laid" aria-labelledby="welcome">
-      <h1 class="hero-title display" id="welcome"><span class="sv">Кто вы</span> <span class="sv">вместе?</span></h1>
+      <h1 class="hero-title display${paired?' has-pair':''}" id="welcome"><span class="sv">${title[0]}</span> <span class="sv">${title[1]}</span></h1>
       <div class="hero-duo">${duo(first,second,true)}<ul class="hero-traits">${chips}</ul></div>
       <div class="hero-foot">
         <div class="hero-ask">
           <ul class="hero-traits-m">${chips}</ul>
-          <p class="hero-q">${paired?'Ваша карта готова':'Два типа. Одна пара.'}</p>
-          <p class="hero-cap">${paired?'Вернись к разбору или выбери вопрос, который хочется обсудить вдвоём.':'Пройди тест по соционике самостоятельно или вдвоём. Узнай, в чём вы понимаете друг друга с полуслова.'}</p>
+          <p class="hero-q">${paired?'Вопрос для двоих':'Тест по соционике'}</p>
+          <p class="hero-cap">${esc(intro)}</p>
         </div>
         <div class="hero-right"><div class="hero-actions">${beginTest()}</div>
-          <p class="hero-micro">${paired?(storage?'Карта сохранена в браузере':'До закрытия вкладки'):'20 вопросов · Бесплатно'}</p>
+          <p class="hero-micro">${paired?(storage?'Разбор сохранён в этом браузере':'Доступен до закрытия вкладки'):running?'Бесплатно':'20 вопросов · Бесплатно'}</p>
         </div>
       </div>
     </section>

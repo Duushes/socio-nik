@@ -55,7 +55,8 @@ p:last-child{margin-bottom:0}
 /* В герое два персонажа из раздела «Отношения». Надпись в две строки только на узких экранах. */
 .hero{--q:#8859c9;--side:28vw;min-height:max(100svh,620px);padding-bottom:22px}
 .hero:before{bottom:auto;top:56%;translate:0 -50%;width:min(90vw,1320px)}
-.hero-title{font-size:min(9.68vw,19svh);line-height:.91;margin-top:clamp(20px,4svh,50px);letter-spacing:-.022em;animation:h-rise .65s var(--out);--y:20px}
+.hero-title.has-pair{--heading-wide:7.8vw;--heading-narrow:12.65vw}
+.hero-title{font-size:min(var(--heading-wide,5.55vw),19svh);line-height:.91;margin-top:clamp(20px,4svh,50px);letter-spacing:-.022em;animation:h-rise .65s var(--out);--y:20px}
 .hero-duo{position:relative;z-index:2;align-self:center;width:min(54vw,88svh,1000px);margin-block:auto -2.5svh}
 .duo{position:relative;isolation:isolate;width:100%;aspect-ratio:1.44;pointer-events:none}
 .duo:before{content:"";position:absolute;inset:0 -20% -5%;z-index:-1;background:radial-gradient(closest-side at 38% 55%,color-mix(in srgb,var(--left) 30%,transparent),transparent),radial-gradient(closest-side at 63% 55%,color-mix(in srgb,var(--right) 26%,transparent),transparent);filter:blur(8px)}
@@ -87,7 +88,7 @@ p:last-child{margin-bottom:0}
   .hero{min-height:max(100svh,630px)}
   .hero:after{display:none}
   .hero-duo{width:min(68vw,72svh);margin-block:auto}
-  .hero-title{font-size:9.66vw;margin-top:4svh}
+  .hero-title{font-size:var(--heading-wide,5.55vw);margin-top:4svh}
   .hero-traits{display:none}
   .hero-micro{font-size:11px;letter-spacing:.015em}
   .hero .hero-q{font-size:24px}
@@ -98,7 +99,7 @@ p:last-child{margin-bottom:0}
 }
 @media(max-width:639px){
   .hero{min-height:max(100svh,644px);padding-bottom:max(20px,env(safe-area-inset-bottom))}
-  .hero-title{font-size:min(18.25vw,11.1svh);margin-top:clamp(14px,3.8svh,44px);line-height:.94}
+  .hero-title{font-size:min(var(--heading-narrow,9.55vw),11.1svh);margin-top:clamp(14px,3.8svh,44px);line-height:.94}
   .hero-title .sv{display:block}
   .hero-duo{width:min(119vw,58svh);flex:none}
   .hero:before{width:170vw;top:44%}
@@ -117,7 +118,7 @@ p:last-child{margin-bottom:0}
 }
 
 @media(min-width:640px) and (max-width:1023px) and (orientation:portrait){
-  .hero-title{font-size:min(15.7vw,12svh);line-height:.96}
+  .hero-title{font-size:min(var(--heading-narrow,9.55vw),12svh);line-height:.96}
   .hero-title .sv{display:block}
   .hero-duo{width:min(95vw,68svh)}
 }

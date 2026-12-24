@@ -28,6 +28,7 @@ const key='socionik.couples.1';
     const storage=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     await fit(p);
     assert(await p.evaluate(()=>document.fonts.check('900 32px Montserrat','ДВОЕ')));
+    assert.equal(await p.locator('#welcome').textContent(),'Вы подходите друг другу?');
     await act('menu');await click('dialog [href="#how"]');
     await p.waitForFunction(()=>location.hash==='#how' && document.querySelector('#how').getBoundingClientRect().top<innerHeight);
     await p.waitForFunction(()=>[...document.querySelectorAll('.showroom .duo img')].every(i=>i.naturalWidth>0));
@@ -133,7 +134,11 @@ const key='socionik.couples.1';
     assert.equal(await p.locator('.zones details').count(),8);
     assert.equal(await p.locator('.scripts>div').count(),3);
     await p.reload();await page('reading');
+    const questionForTwo=await p.locator('.report>.quote blockquote').textContent();
     await click('.brand');await page('home');
+    assert.equal(await p.locator('#welcome').textContent(),'Что вас сближает?');
+    assert.equal(await p.locator('.hero-cap').textContent(),questionForTwo);
+    assert.equal(await p.locator('.hero-actions .primary').textContent(),'Открыть разбор');
     assert.deepEqual(await p.locator('.hero-traits-m li').allTextContents(),['Гексли','Габен']);
     await act('mine');await act('resume');await page('reading');
     await p.evaluate(()=>localStorage.setItem('socionik.keep','ok'));
@@ -185,7 +190,7 @@ const key='socionik.couples.1';
             const top=rect('.bar'),title=rect('#welcome'),cta=rect('.hero-actions .primary'),frame=rect('.hero');
             return {
               pair:document.querySelectorAll('.hero-duo img').length===3 && rect('.hero-duo').width>200,
-              heading:rect('#welcome .sv:last-child').right<=innerWidth && rect('#welcome .sv:first-child').left>=0,
+              heading:[...document.querySelectorAll('#welcome .sv')].every(e=>{const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && e.scrollWidth<=e.clientWidth+1;}),
               show:rect('#how').width>=innerWidth-1 && document.querySelector('.message').scrollHeight<=rect('.message').height+1,
               bar:top.left>=0 && top.right<=innerWidth && rect('.quick-draw').right<=top.right,
               clear:top.bottom<title.top && title.bottom<cta.top && cta.bottom<frame.bottom,
