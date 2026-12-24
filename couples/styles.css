@@ -347,65 +347,113 @@ legend{font-size:clamp(18px,1.55vw,23px);font-weight:700;line-height:1.35;paddin
   .test .q-art{width:52px}
 }
 
-/* Сценарий знакомства на первом экране и в настройках — один и тот же переключатель. */
-.stage-picker{display:grid;grid-template-columns:1.28fr 1fr;width:min(100%,395px);margin:0;padding:4px;gap:2px;border-radius:var(--r-pill);background:var(--ink-2);border:1px solid var(--hair)}
-.stage-picker .choice>span{display:flex;justify-content:center;text-align:center;min-height:42px;padding:8px 9px;border:none;border-radius:var(--r-pill);font-size:14px;letter-spacing:-.015em;line-height:1.2;color:var(--muted);background:none}
-.stage-picker .choice input:checked+span{background:var(--paper);color:var(--ink)}
-.stage-picker .choice input:checked+span:after{display:none}
-.stage-picker .choice:hover input:not(:checked)+span{background:var(--chip);color:var(--text)}
-.setup .stage-picker{margin-bottom:24px;width:100%}
-.first-visit .hero-ask{width:100%;gap:14px}
-.first-visit .hero-right{gap:7px;align-items:center}
-.first-visit .hero-cap{max-width:24em;font-size:clamp(16px,1.22vw,20px);color:var(--paper);line-height:1.42;text-wrap:pretty}
-.first-visit .hero-micro{font-size:13px;font-weight:500;line-height:1.4;text-transform:none;letter-spacing:0;text-align:center}
-.first-visit .hero-actions,.first-visit .hero-actions .primary{width:100%}
-.first-visit .hero-actions .primary{padding-inline:14px}
-.shortcuts{display:flex;justify-content:center;align-items:center;gap:20px}
+/* На главной все вопросы видны сразу. Выбор меняет пример без перерисовки списка. */
+.hero.first-visit{
+  display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);
+  align-items:center;gap:clamp(24px,6vw,112px);
+  padding:calc(var(--nav-h) + 32px) max(var(--gutter),50% - 672px) 36px;
+  min-height:100svh
+}
+.first-visit:before{left:26%;top:60%;width:min(95vw,1300px)}
+.first-visit:after{display:none}
+.intro-art{display:grid;justify-items:center;align-content:center;container-type:inline-size}
+.first-visit .hero-title{font-size:min(14.1cqw,12svh);line-height:.92;letter-spacing:-.03em;margin:0}
+.first-visit .hero-title .sv{display:block}
+.first-visit .hero-duo{width:min(110%,76svh);margin:clamp(18px,3svh,32px) 0 0}
+.intro-choices{position:relative;max-width:560px;width:100%;margin-inline:auto}
+.goal-list{display:grid;gap:7px;margin:0}
+.goal-list legend{font-weight:750;font-size:clamp(22px,2.1vw,34px);line-height:1.16;letter-spacing:-.035em;margin-bottom:20px}
+.goal-list .choice>span,.goal-list .way{
+  min-height:clamp(52px,6.6svh,68px);font-size:clamp(15px,1.29vw,20px);line-height:1.23;letter-spacing:-.012em;
+  padding:8px 18px 8px 12px;border-radius:20px;gap:14px;background:var(--ink-2);border:1px solid var(--hair)
+}
+.goal-list .story,.goal-list .story img{width:clamp(30px,4.4svh,42px);transition:transform .28s var(--spring)}
+.goal-list .choice:hover>span,.goal-list .way:hover{background:var(--chip-hover);border-color:var(--faint)}
+.goal-list .choice input:checked+span,.goal-list .way[aria-pressed=true]{
+  background:linear-gradient(112deg,#411337,#231b39);border-color:#e884e9;color:#fff
+}
+.goal-list .choice input:checked+span .story{transform:rotate(-8deg) scale(1.09)}
+.goal-list .choice>span:after,.goal-list .way[aria-pressed=true]:after{
+  content:'';margin-left:auto;flex:none;width:16px;height:16px;border:1px solid var(--faint);border-radius:50%
+}
+.goal-list .choice input:checked+span:after,.goal-list .way[aria-pressed=true]:after{
+  width:16px;height:16px;border-radius:50%;border:4px solid #ffc8f4;rotate:0deg;margin:auto 0 auto auto;background:#702566
+}
+.first-visit .hero-cap{max-width:none;min-height:3em;font-size:clamp(15px,1.14vw,18px);line-height:1.5;margin:20px 0;color:var(--paper);text-wrap:pretty}
+.first-visit .hero-actions .primary{padding-inline:15px;width:100%;font-size:16px}
+.first-visit .hero-micro{font-size:13px;font-weight:500;line-height:1.4;text-transform:none;letter-spacing:0;text-align:center;margin-top:10px}
+.shortcuts{display:flex;justify-content:center;align-items:center;gap:24px;margin-top:5px}
 .shortcuts .minor{font-size:14px;font-weight:500;padding-block:8px;min-height:40px}
-@media(min-width:1024px){
-  .first-visit .hero-ask{max-width:min(30vw,420px)}
-  .first-visit .hero-right{width:clamp(288px,23vw,370px)}
-  .first-visit .hero-duo{margin-bottom:auto;translate:0 -1svh}
-  .first-visit .hero-foot{align-items:flex-end}
-  .first-visit .hero-traits li:nth-child(2){left:88%}
+.returning .hero-title{--heading-narrow:12vw;--heading-wide:7vw}
+.returning .hero-q{font-size:clamp(22px,2vw,33px)}
+.returning .hero-right .minor{font-size:14px;padding-block:6px}
+.choose-goal .goal-list{margin-top:20px}
+.choose-goal .way{width:100%;min-height:54px;font-size:16px}
+dialog.choose-goal,dialog.solo-hint{width:min(624px,100% - 24px)}
+.choose-goal h2,.solo-hint h2{font-size:clamp(22px,3vw,34px);padding-right:36px}
+.solo-hint .quote{padding:22px;margin-bottom:20px}
+.solo-hint .quote blockquote{font-size:20px}
+.solo-hint .stamp{display:none}
+.setup .form>h1{font-size:clamp(32px,3.8vw,60px);margin-bottom:0}
+.setup .form>.minor{margin:0 0 18px;font-size:15px}
+.setup .topics+.small{margin-top:10px;font-size:14px}
+.setup fieldset{margin-bottom:8px}
+.my-clue{padding:18px 20px;background:var(--ink-2);border-radius:20px;margin-top:18px}
+.my-clue h2,.next-step h2{font-weight:750;font-size:clamp(18px,1.55vw,26px);line-height:1.25;margin-bottom:10px}
+.partner-context{max-width:36em}
+@media(min-width:881px) and (max-width:1139px){
+  .hero.first-visit{grid-template-columns:1fr 1.07fr;gap:4vw}
+  .goal-list .choice>span{padding-inline:10px 12px;gap:10px}
 }
-@media(min-width:640px) and (max-width:1023px){
-  .first-visit .hero-ask{max-width:50%}
-  .first-visit .hero-right{width:46%;max-width:320px}
-  .first-visit .hero-foot{align-items:center}
-  .first-visit .hero-duo{width:min(85vw,66svh)}
+@media(min-width:881px) and (max-height:765px){
+  .hero.first-visit{padding-block:calc(var(--nav-h) + 16px) 16px}
+  .first-visit .hero-cap{margin:14px 0}
+  .intro-choices .goal-list{gap:5px}
+  .intro-choices .goal-list legend{margin-bottom:14px}
+  .intro-choices .choice>span{min-height:48px;padding-block:5px}
 }
-@media(max-width:740px),(min-width:1024px) and (max-width:1180px){
-  .first-visit .hero-micro{font-size:12px;letter-spacing:-.02em}
-  .stage-picker .choice>span{padding-inline:5px;font-size:13px}
-  .shortcuts{gap:14px}
+@media(max-width:880px){
+  .hero.first-visit{grid-template-columns:100%;grid-template-rows:auto auto;gap:8px;align-content:center;justify-items:center;padding:calc(var(--nav-h) + 16px) var(--gutter) max(10px,env(safe-area-inset-bottom))}
+  .first-visit:before{left:50%;width:135vw;top:24%}
+  .first-visit .intro-art{width:min(100%,570px)}
+  .first-visit .hero-title{font-size:9.12cqw;line-height:1}
+  .first-visit .hero-title .sv{display:inline}
+  .first-visit .hero-duo{width:min(93%,29svh);margin-top:10px}
+  .goal-list legend{font-size:19px;margin:0 auto 12px;text-align:center}
+  .goal-list{gap:5px}
+  .goal-list .choice>span,.goal-list .way{min-height:46px;padding:6px 12px 6px 10px;font-size:clamp(14px,3.7vw,17px);gap:10px;letter-spacing:-.018em;border-radius:16px}
+  .goal-list .story,.goal-list .story img{width:28px}
+  .first-visit .hero-cap{font-size:15px;text-align:center;text-wrap:balance;margin:12px 0;line-height:1.36;min-height:2.72em}
+  .first-visit .hero-micro{margin-top:8px}
+  .first-visit .hero-actions .primary{min-height:53px;font-size:15px}
+  .shortcuts{margin-top:2px}
+  .setup .form>h1{font-size:clamp(25px,6.6vw,42px);padding-block:0}
+  .setup .form>.minor{margin-bottom:12px}
+}
+@media(max-width:374px),(max-width:880px) and (max-height:760px){
+  .hero.first-visit{gap:6px;padding-top:calc(var(--nav-h) + 8px)}
+  .first-visit .hero-duo{width:min(80%,25svh);margin-top:4px}
+  .goal-list legend{font-size:17px;margin-bottom:9px}
+  .goal-list{gap:4px}
+  .goal-list .choice>span,.goal-list .way{min-height:44px;font-size:13px;gap:7px;padding:5px 9px}
+  .goal-list .story,.goal-list .story img{width:25px}
+  .first-visit .hero-cap{font-size:14px;margin:10px 0}
+  .first-visit .hero-micro{font-size:12px}
+  .shortcuts{gap:18px}
   .shortcuts .minor{font-size:13px}
 }
-@media(max-width:639px){
-  .first-visit .hero-ask{gap:13px}
-  .first-visit .stage-picker{width:100%;max-width:none}
-  .first-visit .hero-cap{font-size:16px;max-width:none;text-align:center;text-wrap:balance}
-  .first-visit .hero-duo{width:min(116vw,51svh)}
-  .first-visit .hero-foot{gap:18px}
-  .hero.first-visit{padding-bottom:max(12px,env(safe-area-inset-bottom))}
-  .first-visit .hero-right{gap:6px}
-  .shortcuts{gap:24px}
-  .shortcuts .minor,.stage-picker .choice>span{font-size:14px}
+@media(max-width:340px){
+  .goal-list .choice>span{font-size:12.5px}
+  .returning .hero-actions .primary{padding-inline:14px}
 }
-@media(max-width:374px),(max-width:639px) and (max-height:730px){
-  .hero.first-visit{min-height:max(100svh,602px);padding-bottom:8px}
-  .first-visit .hero-title{margin-top:12px}
-  .first-visit .hero-cap{font-size:14px}
-  .first-visit .hero-duo{width:min(107vw,43svh)}
-  .stage-picker .choice>span,.shortcuts .minor{font-size:13px}
-  .shortcuts{gap:16px}
-  .first-visit .hero-ask{gap:10px}
-  .first-visit .hero-foot{gap:12px}
-  .first-visit .hero-right{gap:4px}
-  .first-visit .hero-micro{font-size:12px}
-}
-@media(max-width:340px){.stage-picker .choice>span{font-size:12px;padding-inline:2px}}
 
+
+@media(max-height:700px) and (max-width:880px){
+  .first-visit .hero-duo{width:min(72%,18svh)}
+  .first-visit .hero-cap{font-size:13px;margin:8px 0}
+  .first-visit .hero-actions .primary{min-height:48px}
+}
+.compare-topic{margin:18px 0 0;font-weight:650}
 /* Сравнение двух известных типов без теста. */
 dialog.compare{width:min(600px,100% - 24px)}
 .compare h2{font-size:clamp(23px,5vw,36px);margin-bottom:14px}
@@ -505,6 +553,21 @@ dialog.compare{width:min(600px,100% - 24px)}
   .basis summary,.save-card{font-size:14px;letter-spacing:0}
 }
 
+/* Сначала отвечаем на вопрос, с которым пришёл человек. */
+.title-copy h1{font-size:clamp(29px,3.55vw,56px);line-height:1.04}
+.title-copy .insight{margin:18px 0 0;font-size:clamp(17px,1.4vw,22px);line-height:1.48;text-wrap:pretty}
+.next-step{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5%;padding:clamp(10px,2vw,32px) 0 clamp(28px,4vw,50px)}
+.next-step p{margin:0;max-width:36em;text-wrap:pretty}
+.report-links{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:767px){
+  .title-copy h1{font-size:clamp(22px,6.6vw,36px)}
+  .title-copy .insight{font-size:16px;text-align:left}
+  .next-step{grid-template-columns:1fr;gap:22px}
+  .report-links{gap:0 12px}
+  .report-links button,.report-links a{font-size:14px}
+  .report-top :is(.back,.minor){letter-spacing:0;font-size:13px}
+}
+.views .shared{grid-column:1/-1}
 /* Полная карта */
 .print-only{display:none}
 .chapters{margin-top:50px;padding-top:48px;border-top:1px solid var(--hair);display:grid;grid-template-columns:minmax(210px,23%) minmax(0,1fr);gap:40px 6%;outline:none}
@@ -681,7 +744,7 @@ dialog.draw-deck{width:min(720px,100% - 24px);text-align:center;isolation:isolat
   :root{color-scheme:light;--text:#0c0c0c;--bg:white;--muted:#35383a;--hair:#d1d6db;--chip:#f1f3f5}
   html,body,.quote,.qcard,.contrast section{background:white}
   body{font-size:10pt;line-height:1.45;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-  .nav,.footer,.save-card,.skip,.report-top,.report>.line-link,.report>.minor,.basis,.copy,.paywall,.tabs,.index,.switches,.controls,.page-end,.screen,.end,.stamp,dialog,#notice{display:none!important}
+  .nav,.footer,.save-card,.skip,.report-top,.report-links,.report>.line-link,.report>.minor,.basis,.copy,.paywall,.tabs,.index,.switches,.controls,.page-end,.screen,.end,.stamp,dialog,#notice{display:none!important}
   .wrap{width:100%;max-width:none}
   .report{margin:0;padding:0;min-height:0}
   .report:before{content:'SOCIO-NIK    /    ДВОЕ';font-size:12pt;font-weight:900;letter-spacing:.08em}
@@ -690,7 +753,10 @@ dialog.draw-deck{width:min(720px,100% - 24px);text-align:center;isolation:isolat
   .folio{box-shadow:none;color:var(--paper)}
   .title-copy .eyebrow{margin-bottom:10pt}
   .report h1,.chapters h2{color:#111;background:none}
-  .report h1{font-size:24pt}
+  .report h1{font-size:21pt}
+  .title-copy .insight{font-size:11pt;margin-top:10pt}
+  .next-step{padding:10pt 0 16pt}
+  .report .next-step h2{font-size:13pt}
   .report h2,.chapter h2{font-size:20pt;break-after:avoid}
   .report h3{font-size:15pt;break-after:avoid}
   .report h4,.report summary{break-after:avoid}
