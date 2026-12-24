@@ -27,10 +27,11 @@ const key='socionik.couples.1';
     };
     const storage=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     await fit(p);
+    assert(await p.evaluate(()=>document.fonts.check('900 32px Montserrat','ДВОЕ')));
     await act('menu');await click('dialog [href="#how"]');
     await p.waitForFunction(()=>location.hash==='#how' && document.querySelector('#how').getBoundingClientRect().top<innerHeight);
-    await p.waitForFunction(()=>document.querySelector('#sample-sky').getContext('2d').getImageData(320,255,1,1).data[3]>0);
-    const label=await p.locator('.handset strong').innerText();
+    await p.waitForFunction(()=>[...document.querySelectorAll('.showroom .duo img')].every(i=>i.naturalWidth>0));
+    const label=await p.locator('.showroom strong').innerText();
     const phrase=await p.locator('.message-text').innerText();
     await click('.example[href="#sample"]');await page('sample');
     assert.equal(await p.locator('.title-copy h1').innerText(),label);
@@ -112,7 +113,7 @@ const key='socionik.couples.1';
     await click('.names summary');
     await p.locator('[data-name="0"]').fill('Аня <b>тест</b>');
     await p.locator('[data-name="1"]').fill('Саша');
-    await click('[href="#pick-me"]');await page('pick-me');
+    await click('main [href="#pick-me"]');await page('pick-me');
     assert.equal(await p.locator('.type-grid .symbol').count(),16);
     await click('[data-id="iee"]');await page('reveal-me');await act('partner');await page('partner');
     await act('pick-them');await page('pick-them');
@@ -132,14 +133,20 @@ const key='socionik.couples.1';
     assert.equal(await p.locator('.zones details').count(),8);
     assert.equal(await p.locator('.scripts>div').count(),3);
     await p.reload();await page('reading');
-    await click('.brand');await page('home');await act('mine');await act('resume');await page('reading');
+    await click('.brand');await page('home');
+    assert.deepEqual(await p.locator('.hero-traits-m li').allTextContents(),['Гексли','Габен']);
+    await act('mine');await act('resume');await page('reading');
     await p.evaluate(()=>localStorage.setItem('socionik.keep','ok'));
     await act('clear');await act('close');assert((await storage()).me==='iee');
     await act('clear');await act('confirm-clear');await page('home');assert.equal(await storage(),null);
     assert.equal(await p.evaluate(()=>localStorage.getItem('socionik.keep')),'ok');
     console.log('OK · пример, 2 готовых типа, платная часть, колода, имена, обновление, сброс');
     await act('start');await page('start');await act('quiz-me');await page('quiz-me');
-    await act('answer');await act('previous');assert.equal((await storage()).quiz.i,0);
+    assert.equal(await p.locator('.q-scale button').count(),5);
+    await p.keyboard.press('2');assert.equal((await storage()).quiz.answers.q01,-1);
+    await act('previous');assert.equal((await storage()).quiz.i,0);
+    await click('.q-scale .d3');assert.equal((await storage()).quiz.answers.q01,1);
+    await act('previous');
     await act('answer');await p.reload();await page('quiz-me');
     assert.equal((await storage()).quiz.i,1);
     const prior=await storage();
@@ -149,10 +156,10 @@ const key='socionik.couples.1';
     await page('reveal-me');await act('partner');await page('partner');
     await act('quiz-look');await page('quiz-look');
     for(let i=0;i<8;i++)await act('neutral');
-    assert.match(await p.locator('main h1').innerText(),/неясно/);
+    assert.match(await p.locator('main h1').textContent(),/неясно/);
     await act('quiz-look');
     for(let i=0;i<8;i++)await act('answer');
-    assert.match(await p.locator('main h1').innerText(),/неясно/);
+    assert.match(await p.locator('main h1').textContent(),/неясно/);
     await act('quiz-look');
     for(let i=0;i<8;i++)await click('[data-value="'+(i===4?'2':'-2')+'"]');
     for(let i=0;i<3;i++)await act('answer');
@@ -175,9 +182,11 @@ const key='socionik.couples.1';
         if(h==='home'){
           const bounds=await p.evaluate(()=>{
             const rect=s=>document.querySelector(s).getBoundingClientRect();
-            const top=rect('.bar'),title=rect('#welcome'),cta=rect('.hero-cta .primary'),frame=rect('.hero');
+            const top=rect('.bar'),title=rect('#welcome'),cta=rect('.hero-actions .primary'),frame=rect('.hero');
             return {
-              photo:getComputedStyle(document.querySelector('.hero')).backgroundImage!=='none',
+              pair:document.querySelectorAll('.hero-duo img').length===3 && rect('.hero-duo').width>200,
+              heading:rect('#welcome .sv:last-child').right<=innerWidth && rect('#welcome .sv:first-child').left>=0,
+              show:rect('#how').width>=innerWidth-1 && document.querySelector('.message').scrollHeight<=rect('.message').height+1,
               bar:top.left>=0 && top.right<=innerWidth && rect('.quick-draw').right<=top.right,
               clear:top.bottom<title.top && title.bottom<cta.top && cta.bottom<frame.bottom,
               single:document.querySelectorAll('.hero button').length===1
@@ -192,7 +201,7 @@ const key='socionik.couples.1';
             const tab=await p.locator('.tabs button[aria-pressed=true]').boundingBox();
             assert(Math.abs(glass.x-tab.x)<1 && Math.abs(glass.y-tab.y)<1,'Положение линзы '+w);
             if(i===2){
-              const icon=await p.locator('.scripts .symbol').first().boundingBox();
+              const icon=await p.locator('.scripts .story').first().boundingBox();
               assert(Math.abs(icon.width-icon.height)<1);
             }
           }
@@ -251,9 +260,17 @@ const key='socionik.couples.1';
     assert.equal(await motion.locator('.reading-cover .type-card:visible').count(),2);
     assert.equal(await motion.locator('.has-sky').count(),0);
     await motion.goto(url+'#home');
-    await motion.waitForSelector('.handset .spread');
-    assert.equal(await motion.locator('.handset .type-card').count(),2);
+    await motion.waitForSelector('.showroom .duo');
+    assert.equal(await motion.locator('.showroom .duo img:not(.duo-heart)').count(),2);
     console.log('OK · выбор и отмена карты, линза, планеты, повтор, пропуск, смена режима движения, запасной вид');
+    const catalog=await open(1366);
+    await catalog.locator('.type-strip [data-id="eii"]').click();
+    assert.equal(await catalog.locator('dialog.profile h2').textContent(),'Достоевский');
+    await catalog.locator('button[data-do="use-profile"]').click();
+    await catalog.waitForSelector('.reveal');
+    assert.equal(await catalog.locator('.reveal h1').textContent(),'Достоевский');
+    await catalog.waitForFunction(()=>document.querySelector('.reveal .symbol img').naturalWidth>0);
+    await catalog.close();
     const locked=await open(360);
     await locked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get:()=>{throw new Error('OFF');}}));
     await locked.reload();await locked.locator('[data-do="start"]').first().click();

@@ -80,7 +80,7 @@
 
   // Кнопки сохраняют неподвижную область нажатия. Меняются только грани и отражение.
   function reflect(event){
-    const button=event.target.closest('.closed,.fan button,.bar .outline,.tabs');
+    const button=event.target.closest('.closed,.fan button');
     if(!button||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     if(event.type==='pointerout'&&button.contains(event.relatedTarget))return;
     if(event.type==='pointerout'||event.type==='pointercancel'){
